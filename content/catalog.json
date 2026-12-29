@@ -2,76 +2,138 @@
   {
     "slug": "building-effective-agents",
     "layout": "research",
-    "date": "Dec 19, 2024"
+    "date": "Dec 19, 2024",
+    "topics": [
+      "智能体开发"
+    ],
+    "featured": 1,
+    "summary": "从简单的提示词链到自主决策的智能体，Anthropic 团队分享了构建可靠 AI 应用的实践经验。"
   },
   {
     "slug": "building-agents-with-the-claude-agent-sdk",
     "layout": "claude",
-    "date": "Sep 29, 2025"
+    "date": "Sep 29, 2025",
+    "topics": [
+      "智能体开发",
+      "Claude Code"
+    ],
+    "thumbnail": "card.svg"
   },
   {
     "slug": "advanced-tool-use",
     "layout": "research",
-    "date": "Nov 24, 2025"
+    "date": "Nov 24, 2025",
+    "topics": [
+      "工具与 MCP"
+    ]
   },
   {
     "slug": "writing-tools-for-agents",
     "layout": "research",
-    "date": "Sep 11, 2025"
+    "date": "Sep 11, 2025",
+    "topics": [
+      "工具与 MCP",
+      "评估与可靠性"
+    ]
   },
   {
     "slug": "claude-think-tool",
     "layout": "research",
-    "date": "Mar 20, 2025"
+    "date": "Mar 20, 2025",
+    "topics": [
+      "工具与 MCP",
+      "智能体开发"
+    ]
   },
   {
     "slug": "equipping-agents-for-the-real-world-with-agent-skills",
     "layout": "research",
-    "date": "Oct 16, 2025"
+    "date": "Oct 16, 2025",
+    "topics": [
+      "智能体开发",
+      "工具与 MCP"
+    ]
   },
   {
     "slug": "effective-context-engineering-for-ai-agents",
     "layout": "research",
-    "date": "Sep 29, 2025"
+    "date": "Sep 29, 2025",
+    "topics": [
+      "上下文工程",
+      "智能体开发"
+    ]
   },
   {
     "slug": "contextual-retrieval",
     "layout": "research",
-    "date": "Sep 19, 2024"
+    "date": "Sep 19, 2024",
+    "topics": [
+      "上下文工程"
+    ],
+    "featured": 3,
+    "summary": "如何让检索系统保留文档片段的上下文？从嵌入到重排序，了解提升检索准确率的几种方法。",
+    "thumbnail": "01-828w.webp"
   },
   {
     "slug": "effective-harnesses-for-long-running-agents",
     "layout": "research",
-    "date": "Nov 26, 2025"
+    "date": "Nov 26, 2025",
+    "topics": [
+      "智能体开发",
+      "上下文工程"
+    ]
   },
   {
     "slug": "multi-agent-research-system",
     "layout": "research",
-    "date": "Jun 13, 2025"
+    "date": "Jun 13, 2025",
+    "topics": [
+      "智能体开发"
+    ]
   },
   {
     "slug": "code-execution-with-mcp",
     "layout": "research",
-    "date": "Nov 4, 2025"
+    "date": "Nov 4, 2025",
+    "topics": [
+      "工具与 MCP",
+      "上下文工程"
+    ],
+    "featured": 2,
+    "summary": "让智能体通过代码调用工具，按需加载工具定义，在执行环境中处理数据，减少上下文消耗。"
   },
   {
     "slug": "demystifying-evals-for-ai-agents",
     "layout": "research",
-    "date": "Jan 9, 2026"
+    "date": "Jan 9, 2026",
+    "topics": [
+      "评估与可靠性",
+      "智能体开发"
+    ]
   },
   {
     "slug": "claude-code-sandboxing",
     "layout": "research",
-    "date": "Oct 20, 2025"
+    "date": "Oct 20, 2025",
+    "topics": [
+      "Claude Code"
+    ]
   },
   {
     "slug": "best-practices",
     "layout": "docs",
-    "date": "Claude Code Docs"
+    "date": "Claude Code Docs",
+    "topics": [
+      "Claude Code"
+    ],
+    "thumbnail": "card.svg"
   },
   {
     "slug": "a-postmortem-of-three-recent-issues",
     "layout": "research",
-    "date": "Sep 17, 2025"
+    "date": "Sep 17, 2025",
+    "topics": [
+      "评估与可靠性"
+    ]
   }
 ]

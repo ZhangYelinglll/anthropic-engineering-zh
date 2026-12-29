@@ -3,12 +3,42 @@ import re
 from urllib.parse import urlsplit
 
 from render import both, render_name
-from source import BS, files, is_docs
+from source import BS, articles, files, is_docs
 from source import DIST as root
+
+HOME = (root / "index.html").as_uri()
+FIRST_STORY = next(
+    item["slug"] + ".dual.html" for item in articles if item.get("featured") == 1
+)
+ARTICLE_LINKS = {item["slug"] + ".dual.html" for item in articles}
 
 
 def clean(t):
     return re.sub(r"[\s\u200d]+", "", t)
+
+
+def check_home():
+    page = BS((root / "index.html").read_text(encoding="utf-8"), "lxml")
+    story = page.select_one("#feature a.story")
+    assert story and story.get("href") == FIRST_STORY, story
+    entries = page.select("#cards .entry")
+    assert len(entries) == len(articles), len(entries)
+    paths = set()
+    for entry in entries:
+        cards = entry.select("a.card[href]")
+        assert len(cards) == 1 and entry.select_one("img[src]"), entry
+        path = cards[0]["href"]
+        assert path in ARTICLE_LINKS and path not in paths, path
+        assert (root / path).is_file(), path
+        paths.add(path)
+    assert paths == ARTICLE_LINKS, ARTICLE_LINKS - paths
+    for image in page.select("img"):
+        src = image["src"]
+        url = urlsplit(src)
+        path = (root / url.path).resolve()
+        assert not url.scheme and not url.netloc, src
+        assert path.is_relative_to(root) and path.is_file(), src
+    print(f"Homepage: {len(entries)} articles and local images OK", flush=True)
 
 
 def check_docs():
@@ -37,6 +67,7 @@ def check_docs():
                     el.get("data-unit"),
                     label[:100],
                 )
+        assert len(page.select('.toolbar .home[href="index.html"]')) == 1, i
         assert len(page.select(".library a")) == len(files)
         assert [node["href"] for node in page.select(".library a")] == [
             render_name(j) for j in range(len(files))
@@ -68,6 +99,84 @@ def check_docs():
         )
 
 
+def check_home_browser(page):
+    from playwright.sync_api import expect
+
+    links = page.locator("#cards .entry a.card:visible")
+
+    def check_results(expected):
+        expect(links).to_have_count(len(expected))
+        actual = links.evaluate_all("links => links.map(a => a.getAttribute('href'))")
+        assert set(actual) == expected, (actual, expected)
+
+    def check_width():
+        width = page.viewport_size["width"]
+        scroll_width = page.evaluate("document.documentElement.scrollWidth")
+        assert scroll_width <= width, ("index.html", width, scroll_width)
+
+    page.goto(HOME)
+    page.evaluate("document.fonts.ready")
+    page.evaluate(
+        'Promise.all([...document.images].map(img => {img.loading="eager"; return img.decode()}))'
+    )
+    check_width()
+    check_results(ARTICLE_LINKS)
+    if page.viewport_size["width"] != 1440:
+        return
+
+    story = page.locator("#feature a.story:visible")
+    expect(story).to_have_attribute("href", FIRST_STORY)
+    page.locator("#next-story").click()
+    expect(story).not_to_have_attribute("href", FIRST_STORY)
+    assert story.get_attribute("href") in ARTICLE_LINKS
+    page.locator("#prev-story").click()
+    expect(story).to_have_attribute("href", FIRST_STORY)
+
+    query = page.locator("#query")
+    query.fill("上下文检索简介")
+    check_results({"contextual-retrieval.dual.html"})
+    query.fill("XLA")
+    expect(
+        page.locator(
+            '.entry:visible a[href="a-postmortem-of-three-recent-issues.dual.html"] mark'
+        )
+    ).to_be_visible()
+    query.fill("notapossiblequeryxyz")
+    check_results(set())
+    expect(page.locator("#empty")).to_be_visible()
+    page.locator("#reset").click()
+    expect(query).to_have_value("")
+    expect(page.locator("#empty")).to_be_hidden()
+    check_results(ARTICLE_LINKS)
+
+    page.locator('button[data-topic="Claude Code"]').click()
+    check_results(
+        {
+            item["slug"] + ".dual.html"
+            for item in articles
+            if "Claude Code" in item["topics"]
+        }
+    )
+    page.locator('button[data-topic=""]').click()
+    check_results(ARTICLE_LINKS)
+    for layout in ("list", "grid"):
+        page.locator(f'[data-view="{layout}"]').click()
+        expect(page.locator("#cards")).to_have_attribute("data-layout", layout)
+        check_results(ARTICLE_LINKS)
+        check_width()
+
+    story.click()
+    page.wait_for_url((root / FIRST_STORY).as_uri())
+    page.evaluate(
+        'Promise.all([...document.querySelectorAll(".hero img")].map(img => img.decode()))'
+    )
+    page.locator('.toolbar .home[href="index.html"]').click()
+    page.wait_for_url(HOME)
+    page.locator("#feature .story:visible img").evaluate("img => img.decode()")
+    check_results(ARTICLE_LINKS)
+    print("Homepage navigation, search, topics and layouts OK", flush=True)
+
+
 def browser():
     from playwright.sync_api import sync_playwright
 
@@ -84,6 +193,7 @@ def browser():
         )
         for width in [1440, 390, 800, 320]:
             page.set_viewport_size({"width": width, "height": 864})
+            check_home_browser(page)
             for i in range(len(files)):
                 page.goto((root / render_name(i)).as_uri())
                 page.evaluate("document.fonts.ready")
@@ -194,7 +304,12 @@ def browser():
             page.locator(".dU5k9q_trigger").first.get_attribute("aria-expanded")
             == "false"
         )
-        page.goto((root / "index.html").as_uri())
+        page.goto(HOME)
+        page.locator("#feature a.story:visible").click()
+        page.wait_for_url((root / FIRST_STORY).as_uri())
+        page.evaluate(
+            'Promise.all([...document.querySelectorAll(".hero img")].map(img => img.decode()))'
+        )
         for i in range(len(files)):
             page.locator("summary").first.click()
             page.locator(".library a").nth(i).click()
@@ -214,6 +329,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Check a built reader in dist/.")
     parser.add_argument("--static", action="store_true", help="Skip the Chromium tests")
     args = parser.parse_args()
+    check_home()
     check_docs()
     if not args.static:
         browser()

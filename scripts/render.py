@@ -87,7 +87,7 @@ def nestedhtml(tag):
 
 
 def render_name(i):
-    return "index.html" if i == 0 else files[i].stem + ".dual.html"
+    return files[i].stem + ".dual.html"
 
 
 def pair(a, b, cls="", anchor="", tag="div"):
@@ -284,6 +284,7 @@ def icon(shape):
 
 
 arrow = icon("M5 10h10m-5-5 5 5-5 5")
+back = icon("M16 10H4m5-5-5 5 5 5")
 up = icon("M10 16V4m-5 5 5-5 5 5")
 chev = icon("m6 8 4 4 4-4")
 outlink = icon("M5 15 15 5M6 5h9v9")
@@ -439,6 +440,7 @@ def render(i, titles, en_titles, output):
 <header class="bar">
 <div class="toolbar">
 <div class="tools">
+<a class="home" href="index.html" rel="home">{back}首页</a>
 <details><summary>{book}<span>文章列表</span>{chev}</summary>
 <nav class="library menu" aria-label="文章列表"><div class="search-books"><input type="search" placeholder="搜索中英文标题" aria-label="搜索中英文标题" autocomplete="off"></div>{mlist}<p class="no-results" hidden>没有匹配的文章</p></nav></details>
 <details><summary>{listicon}<span>目录</span>{chev}</summary>

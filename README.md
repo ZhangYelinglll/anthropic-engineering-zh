@@ -6,11 +6,13 @@ Anthropic Engineering 技术博客中文翻译与中英双语对照阅读，持�
 
 [文章目录](#文章目录) · [本地构建](#本地构建) · [维护译文与新增文章](docs/content.md) · [GitHub 操作指南](docs/github.md)
 
-![中英对照示例，左边为中文译文，右边为英文原文](docs/preview.png)
+![中英对照首页，按主题筛选和搜索文章](docs/homepage.png)
+
+[查看双栏阅读效果](docs/preview.png)
 
 ## 阅读
 
-完整解压**离线阅读包**，用浏览器打开 `index.html`。通过左上角的“文章列表”按中英文标题搜索，或在“目录”中切换章节。右上角可以切换中文、双语和英文，并打开原版复刻页。文末可查看中文单栏版和官方网站。
+完整解压**离线阅读包**，用浏览器打开 `index.html`。在首页按主题浏览，或按 `/` 搜索中英文标题和正文。可组合关键词、切换网格与列表，也可按发布时间或收录顺序排序。打开文章后，左上角的“首页”返回文章索引，“目录”用于切换章节。右上角可以切换中文、双语和英文，并打开原版复刻页。文末可查看中文单栏版和官方网站。
 
 每篇文章有双栏对照、中文原排版和英文复刻三个版本。窄屏按段落先中文后英文排列。配图、字体和代码随包提供，视频和站外链接需要联网。
 
@@ -56,13 +58,14 @@ Windows PowerShell 可分别用 `py -m venv .venv` 和 `.\.venv\Scripts\Activate
 
 ```text
 content/
-  catalog.json                 文章顺序、布局类型和日期
+  catalog.json                 主题、精选顺序、布局类型和日期
   building-effective-agents/   每篇文章一个目录
     en.html                    已本地化的英文网页
     en.txt                     提取的英文段落
     zh.txt                     对应的中文段落
     images/                    本篇配图
 assets/                        公用样式、脚本、字体和图像
+templates/home.html            首页模板
 scripts/                       提取、构建、检查与打包
 docs/                          维护和发布指南
 .github/workflows/reader.yml   手动构建，可选发布 GitHub Pages

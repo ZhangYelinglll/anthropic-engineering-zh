@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from home import generate_home
 from render import render, title
 from source import ASSETS, DIST, PROJECT, files, is_docs, sources
 
@@ -32,12 +33,13 @@ def generate(output):
             )
         print(f"{i + 1:02d}  {folder.name}", flush=True)
         search_index.append(render(i, titles, en_titles, output))
+    generate_home(output, titles, en_titles)
     data = json.dumps(search_index, ensure_ascii=False, indent=2)
     (assets / "articles.js").write_text(
         f"window.articles = {data};\n", encoding="utf-8"
     )
-    if len(list(output.glob("*.html"))) != 3 * len(files):
-        raise ValueError("Expected three pages per article")
+    if len(list(output.glob("*.html"))) != 3 * len(files) + 1:
+        raise ValueError("Expected the homepage and three pages per article")
 
 
 def build():
@@ -62,7 +64,7 @@ def build():
             if previous.exists():
                 previous.rename(DIST)
             raise
-    print(f"Built {len(files) * 3} pages in dist/")
+    print(f"Built {len(files) * 3 + 1} pages in dist/")
 
 
 def package():

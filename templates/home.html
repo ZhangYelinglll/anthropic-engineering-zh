@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anthropic Engineering · 工程博客中英对照</title>
+<meta name="description" content="Anthropic 工程博客与 Claude 技术文档的非官方中英对照阅读站。按主题浏览，搜索中英文标题和正文。">
+<link rel="icon" href="assets/anthropic-icon.png">
+<link rel="stylesheet" href="assets/home.css">
+<script defer src="assets/home-search.js"></script>
+<script defer src="assets/home.js"></script>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m-14 0L19 5"/></symbol>
+  <symbol id="glass" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5.5 5.5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path stroke-width="2.5" stroke-linecap="butt" d="M12 0v24M0 12h24M6 1.6l12 20.8m-12 0 12-20.8M1.6 6l20.8 12M1.6 18 22.4 6"/></symbol>
+  <symbol id="tiles" viewBox="0 0 20 20"><path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm10 0h6v6h-6z"/></symbol>
+  <symbol id="lines" viewBox="0 0 20 20"><path d="M2 4h16M2 10h16M2 16h16"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 3 2 4v15c3-1 7 0 10 2 3-2 7-3 10-2V4c-3-1-7 0-10 2zm0 0v15"/></symbol>
+</svg>
+<header class="masthead wrap">
+  <nav aria-label="站内导航">
+    <a class="pill" href="#articles" id="browse"><svg aria-hidden="true"><use href="#book"/></svg>文章目录</a>
+    <button class="pill" data-about aria-haspopup="dialog">关于本站</button>
+  </nav>
+  <a class="brand" href="index.html" aria-label="Anthropic 工程博客中英对照首页"><img src="assets/anthropic-wordmark.svg" alt="Anthropic" width="170" height="19"></a>
+  <nav class="links" aria-label="站外链接">
+    <a class="pill original" href="https://www.anthropic.com/engineering" target="_blank" rel="noopener">英文原站 <svg aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="pill github" href="https://github.com/ZhangYelinglll/anthropic-engineering-zh" target="_blank" rel="noopener" aria-label="GitHub 项目仓库">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1><span lang="en">Engineering</span>
+      <svg class="mark" aria-hidden="true" viewBox="0 0 40 40">
+        <rect width="40" height="40" rx="8" fill="currentColor"/>
+        <g fill="none" stroke="#faf9f5" stroke-width="2.9" stroke-dasharray="2.6 1.25" transform="rotate(45 20 20)">
+          <rect x="13.8" y="5.8" width="12.4" height="28.4" rx="6.2"/>
+          <rect y="13.8" x="5.8" height="12.4" width="28.4" rx="6.2"/>
+        </g>
+      </svg><span class="han">中英对照</span>
+    </h1>
+    <div class="search" role="search">
+      <svg aria-hidden="true"><use href="#glass"/></svg>
+      <input type="search" id="query" placeholder="搜索中英文标题或正文" autocomplete="off" aria-label="搜索中英文标题或正文" aria-controls="cards" spellcheck="false">
+      <kbd aria-hidden="true">/</kbd>
+      <button id="clear" hidden aria-label="清空搜索"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+  </div>
+  <section id="feature" aria-label="精选文章" aria-roledescription="轮播">
+    <div aria-live="polite">$stories</div>
+    <div class="pager">
+      <button id="prev-story" aria-label="上一篇精选"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <span class="number"><span id="current">01</span> / $total</span>
+      <button id="next-story" aria-label="下一篇精选"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </section>
+  <section id="articles" aria-label="文章目录">
+    <div class="toolbar">
+      <div class="topics" role="group" aria-label="按主题筛选">
+        <button type="button" data-topic="" aria-pressed="true">全部 <span>$count</span></button>
+        $filters
+      </div>
+      <div class="options">
+        <label class="sorting"><select aria-label="文章排序" id="sort"><option value="relevance" hidden>最佳匹配</option><option value="recent" selected>最新发布</option><option value="oldest">最早发布</option><option value="original">收录顺序</option></select><svg aria-hidden="true"><use href="#chevron"/></svg></label>
+        <div class="view" role="group" aria-label="显示方式">
+          <button data-view="grid" aria-label="网格视图" aria-pressed="true" title="网格视图"><svg aria-hidden="true"><use href="#tiles"/></svg></button>
+          <button data-view="list" aria-label="列表视图" aria-pressed="false" title="列表视图"><svg aria-hidden="true"><use href="#lines"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div id="results" role="status" aria-live="polite" hidden>
+      <span id="matches"></span><button id="reset">清除筛选 <svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <ul id="cards" data-layout="grid">$cards</ul>
+    <div id="empty" hidden><h3>没有找到相关文章</h3><p>试试更短的关键词，或切换到全部主题。</p></div>
+  </section>
+</main>
+<footer class="wrap">
+  <div><strong>Anthropic Engineering</strong><span>非官方中英对照 · 共 $count 篇</span></div>
+  <nav><button data-about>关于本站</button><a href="#top">回到顶部 <svg aria-hidden="true"><use href="#arrow"/></svg></a></nav>
+</footer>
+<dialog id="about" aria-labelledby="about-title">
+  <form method="dialog"><button aria-label="关闭"><svg aria-hidden="true"><use href="#cross"/></svg></button></form>
+  <h2 id="about-title">关于本站</h2>
+  <p>这里收录了 Anthropic 的工程博客和 Claude 技术文档，方便读者逐段对照中英文。本站由个人整理，与 Anthropic 官方无隶属关系。</p>
+  <p>《Claude Code 最佳实践》采用官方简体中文，其他文章为非官方译文。文章、插图及品牌标识归各自权利人所有。</p>
+  <p>点击文章进入双语阅读器。桌面上可按 <kbd>/</kbd> 搜索，多个关键词用空格分开。</p>
+  <a href="https://github.com/ZhangYelinglll/anthropic-engineering-zh" target="_blank" rel="noopener">访问 GitHub 项目 <svg aria-hidden="true"><use href="#external"/></svg></a>
+</dialog>
+</body>
+</html>

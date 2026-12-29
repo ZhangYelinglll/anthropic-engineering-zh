@@ -42,8 +42,10 @@ input, button, a, summary { -webkit-tap-highlight-color: transparent; touch-acti
   display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   align-items: center; position: relative; font-size: 13px;
 }
-.tools, .modes, summary, .source { display: flex; align-items: center }
+.tools, .modes, summary, .source, .home { display: flex; align-items: center }
 .tools { gap: 9px }
+.home { height: 34px; gap: 4px; padding-right: 4px; white-space: nowrap }
+.home:is(:hover,:focus-visible) { color: var(--accent) }
 .right { justify-content: flex-end }
 .brand svg { width: 170px; height: auto }
 .claude .brand svg { width: 120px }
@@ -222,14 +224,17 @@ dialog img.full { max-width:none; max-height:none; cursor:zoom-out }
   .reading h2 { margin-top:1.7em }
   .data-table { gap:24px }
 }
+@media (max-width: 640px) {
+  .source span { display:none }
+  .source { padding:0; width:32px; justify-content:center }
+}
 @media (max-width: 590px) {
   .brand { display:none }
   .tools { gap:6px }
   .toolbar { width:94% }
-  .source,summary { height:32px; padding:0 9px; gap:4px }
+  .source,summary { height:32px }
+  summary { padding:0 9px; gap:4px }
   .modes button { height:26px }
-  .source span { display:none }
-  .source { padding:0; width:32px; justify-content:center }
   .menu { top:56px }
   .menu a { padding-inline:8px; gap:12px }
   h1 { font-size:26px; margin-bottom:22px }
@@ -239,8 +244,13 @@ dialog img.full { max-width:none; max-height:none; cursor:zoom-out }
   dl { margin-top:17px }
   .reading h2 { font-size:22px }
 }
-@media (max-width: 365px) {
+@media (max-width: 420px) {
   summary svg:first-child { display:none }
+  .home { gap:2px; padding:0 }
+}
+@media (max-width: 365px) {
+  summary { padding-inline:6px }
+  .tools { gap:4px }
   .modes button { min-width:32px; padding-inline:6px }
 }
 @media (prefers-reduced-motion:no-preference) {
