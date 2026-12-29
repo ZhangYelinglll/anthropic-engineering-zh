@@ -1,0 +1,50 @@
+/* The static copy is immediately readable, even without JavaScript. */
+.transition-overlay { display: none !important; }
+[class*="AnimatedReveal-"] > main {
+  opacity: 1;
+  transform: none;
+}
+
+header [aria-expanded="true"] > [class*="__caret"] { transform: rotate(180deg); }
+header [role="menu"] { max-height: calc(100dvh - 86px); overflow-y: auto; }
+header [role="menu"] > * { flex-shrink: 0; }
+
+body:has(.reader-dialog[open]) { overflow: hidden; }
+dialog.reader-dialog {
+  position: fixed;
+  inset: 0;
+  color: inherit;
+  border: none;
+  padding: 0;
+  max-width: none;
+  margin: 0;
+}
+dialog.reader-dialog:not([open]) { display: none; }
+dialog.reader-menu {
+  height: 100dvh;
+  max-height: none;
+  margin-left: auto;
+}
+.reader-menu::backdrop { background: transparent; }
+.reader-menu [aria-label="Close menu"] span:first-child { transform: rotate(45deg); }
+.reader-menu [aria-label="Close menu"] span:nth-child(2) { opacity: 0; }
+.reader-menu [aria-label="Close menu"] span:last-child { transform: rotate(-45deg); width: 16px; }
+.reader-menu summary { list-style: none; }
+.reader-menu summary::-webkit-details-marker { display: none; }
+.reader-menu summary::after {
+  content: "";
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+              linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+  color: var(--theme-foreground-tertiary);
+  width: 16px;
+  height: 16px;
+}
+.reader-menu [open] summary::after { background-size: 100% 1px, 0 0; }
+
+dialog.reader-search {
+  margin: clamp(16px, 12vh, 160px) auto auto;
+  width: min(560px, 100% - 32px);
+}
+.reader-search::backdrop { background: #0006; }
+.reader-search a { text-decoration: none; }
+.reader-search a:is(:hover, :focus-visible) { background: var(--theme-background-secondary); }

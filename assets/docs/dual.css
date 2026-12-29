@@ -1,0 +1,49 @@
+.reading .doc-lead { font:500 1.12em/1.6 var(--sans); margin-bottom:1.55em }
+.doc-callout, .doc-table { margin-block:1.5em; font: .94em/1.65 var(--sans) }
+.doc-callout > * { border-radius:12px; padding:16px 20px; background:#edf2f8; border:1px solid #d5e0ed; color:#274461 }
+.doc-tip > * { background:#edf5ee; border-color:#cfe4d4; color:#204629 }
+.doc-warning > * { background:#faf2e2; border-color:#eddcb7; color:#674d19 }
+.doc-callout [data-as="p"] { display:block }
+.doc-callout [data-as="p"] + [data-as="p"] { margin-top:.75em }
+.doc-table table { table-layout:fixed }
+.doc-table :is(td,th) { text-align:left; vertical-align:top; white-space:normal; padding:12px 10px; font-size: .92em }
+.doc-table th { background:var(--soft) }
+.doc-table table:has(th:nth-child(3)) :is(td,th):first-child { width:24% }
+.reading figure.doc-example { margin:1.75em 0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:white }
+.doc-example figcaption { display:flex; align-items:center; justify-content:space-between; margin:0; padding:10px 16px; font:13px/1.5 var(--mono); background:var(--soft); border-bottom:1px solid var(--line); gap:8px; text-align:left }
+.doc-example button { font:13px var(--sans); flex-shrink:0; border:1px solid var(--line); border-radius:8px; background:var(--bg); padding:6px 12px; color:var(--ink) }
+.doc-example button:hover { background:white }
+.doc-example pre { overflow:auto; padding:18px 22px; white-space:pre-wrap; overflow-wrap:anywhere; tab-size:4; margin:0; color:#1f2328; font:14px/1.65 var(--mono) }
+.doc-example pre code { padding:0; font:inherit; background:none }
+.doc-example .line > span { font-weight:var(--shiki-light-font-weight,inherit) }
+@media (max-width:660px) {
+  .doc-callout > * { padding:12px 14px }
+  .doc-example pre { padding:14px }
+  .doc-table :is(td,th) { padding:8px 6px; font-size:13px }
+}
+@media print {
+  .doc-example button { display:none }
+}
+/* Pair the corresponding rows even when one translation needs another line. */
+@supports (grid-template-rows:subgrid) {
+  @media screen and (min-width:751px) {
+    html[data-view=both] .doc-table[data-aligned] {
+      grid-template-rows:repeat(var(--rows), auto);
+      row-gap:0;
+    }
+    html[data-view=both] .doc-table[data-aligned] :is(.table-wrap,table,tbody) {
+      display:grid;
+      grid-template-rows:subgrid;
+      grid-row:1 / -1;
+      min-width:0;
+    }
+    html[data-view=both] .doc-table[data-aligned] tr {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    html[data-view=both] .doc-table[data-aligned] tr:has(:nth-child(3)) {
+      grid-template-columns:24% 38% 38%;
+    }
+    html[data-view=both] .doc-table[data-aligned] tr :is(td,th):first-child { width:auto }
+  }
+}

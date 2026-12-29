@@ -1,0 +1,291 @@
+0 Best practices for Claude Code
+1 Get more out of Claude Code: tell Claude what it can’t see, give it a check to run, and enforce the rules that can’t have exceptions.
+2 Claude Code is built in a way that, in most cases, your first plain prompt in a fresh session already does the right thing, without any setup on your part.
+3 For example:
+4 To let commands run without you approving each one, new terminal and VS Code sessions start in [1]auto mode[/1].
+5 To keep your main conversation focused while independent work happens in parallel, Claude can delegate to [1]subagents[/1].
+6 To keep a long session going without you managing it, your conversation is compacted automatically before the context window fills.
+7 This page covers what to do when the defaults aren’t enough. That usually happens when your project has knowledge, rules, or constraints that Claude can’t see from the code alone:
+8 A deploy process that lives in someone’s head
+9 A file that must never be read
+10 A check that has to pass before anything counts as done
+11 A budget you need to stay under
+12 No default can know those things about your project, so this is where a small amount of setup on your side pays off.
+13 When a session doesn’t go the way you expected, it’s almost always one of these:
+14 Claude built something different from what you had in mind, or it has to rediscover the same fact at the start of every session. It’s missing information it can’t get from reading the repo. See [1]Tell Claude what it can’t see[/1].
+15 Claude said it was done and it wasn’t quite, usually because it had no way to check its own work. See [1]Give Claude a check to run[/1].
+16 Claude did something that must never happen in this repo, or skipped a step that must always happen. A prompt alone can’t guarantee either of those. See [1]Enforce the rules that can’t have exceptions[/1].
+17 Claude got it right, but it took more time, tokens, or permission prompts than the task was worth. See [1]Change a default[/1].
+18 [1]Let Claude run without you[/1] applies the same four points to unattended runs, and [2]What you can stop doing[/2] lists the advice that current models have made unnecessary.
+19 Setup for a whole team is on a separate page: [1]Set up Claude Code for your organization[/1].
+20 Deterministic and non-deterministic instructions
+21 Every instruction you give Claude Code is one of these:
+22 Non-deterministic: you write the instruction, and Claude (the model) reads it. This can be your prompt, [1]CLAUDE.md[/1], or a skill. The model then decides what to do with this information. It usually follows your commands, and current models are good at understanding your intent without much context, but there’s no [2]guarantee[/2] that it’ll follow your instructions.
+23 Deterministic: you configure the instruction, and Claude Code (the harness) [1]has[/1] to execute this. This can be a hook, a deny rule, or a managed setting. Claude Code applies this every time, no matter what the model decided to do.
+24 Most things in Claude Code come in both forms:
+25 Non-deterministic (Claude decides)
+26 Deterministic (you configure)
+27 What to do
+28 Your prompt, [1]CLAUDE.md[/1], skills Claude picks up itself
+29 Hooks, and which skills only you can start
+30 What it can touch
+31 Auto mode’s classifier
+32 Deny rules, the sandbox in [1]strict mode[/1], managed settings
+33 When it’s done
+34 A request for evidence, [1]/goal[/1], [2]/code-review[/2]
+35 Tests, typecheck, a [1]Stop[/1] hook, CI
+36 How much it spends
+37 Effort level, Claude’s own pace
+38 [1]--max-turns[/1] or [2][3]--max-budget-usd[/3][/2] with [4]-p[/4], a [5]spend limit[/5] you’ve set
+39 Who has the last word
+40 Claude’s summary of what it did
+41 Branch protection, a person who approves the merge
+42 Most of the time, you want Claude to decide. Almost every guideline has exceptions, and current models are good at reading the code in front of them and judging whether a guideline fits the situation. With the actual code in front of it, Claude is usually better placed to make that call than a rule you wrote in advance.
+43 The deterministic kind is for a rule you don’t want left to Claude’s judgment. This doesn’t have to be anything dramatic. Auto mode already [1]blocks the dramatic things[/1], like a production deploy or a force push over someone’s work. It’s usually something specific to [2]your[/2] project, and it can be as niche as you want it to be:
+44 Never edit the generated client in [1]src/gen/[/1]
+45 Always run the license-header script after creating a file
+46 You could’ve written either of these as a line in [1]CLAUDE.md[/1] or in your prompt, and Claude would follow it nearly every time. But no matter how strongly you word it, whether Claude follows that line on a given turn is still Claude’s call.
+47 If you keep adding emphasis to a [1]CLAUDE.md[/1] line and Claude still misses it, that’s a sign the line belongs in a hook. The reverse holds too: if you have hooks for things that are only preferences, delete them and let Claude decide.
+48 Tell Claude what it can’t see
+49 Only write down what Claude can’t find by reading the repo, or what it would otherwise spend time rediscovering every session.
+50 Claude starts every task by reading your code, and current models are [1]very[/1] good at this. They’ll find your file layout, your conventions, your test framework, and how existing components are built, usually faster than you could explain them. That means Claude already knows most of what you might be tempted to write down for it.
+51 What it can’t find is the information that was never in the repo:
+52 A decision your team made in a meeting
+53 A deploy process that lives in one person’s head
+54 The environment variable your integration tests need
+55 There’s also information that [1]is[/1] in the repo but takes a few minutes of digging to find, and Claude has to redo that digging at the start of every session.
+56 A good test before you write anything down for Claude:
+57 Could it find this by reading the code?
+58 Would it actually go and look?
+59 If both are yes, leave it out.
+60 Write a specific prompt
+61 A specific prompt helps for the same reason, because it gives Claude information it doesn’t already have. If you name the file, describe the symptom, and say what “fixed” looks like up front, you usually save yourself a round of corrections later.
+62 The same goes for a preference between two reasonable approaches: Claude can’t read that from the code, so if you care which one it picks, say so up front.
+63 Instead of
+64 Try
+65 [1]”fix the login bug"[/1]
+66 [1]"users report login fails after the session times out. look at token refresh in src/auth/, write a failing test that reproduces it, then fix it"[/1]
+67 [1]"add a calendar widget"[/1]
+68 [1]"follow the pattern in HotDogWidget.php and build a calendar widget that lets you pick a month and page between years. no new libraries”[/1]
+69 If you already have the thing Claude needs, hand it over instead of describing it:
+70 A file: type [1]@[/1] and the path to [2]include the file contents[/2] in your message.
+71 An image: paste the screenshot of the design or the error into the prompt.
+72 Command output: pipe it in from your shell with [1]cat error.log | claude -p "what's going on here"[/1].
+73 Phrases like [1]think step by step[/1] or [2]be thorough[/2] are ordinary prompt text rather than keywords. The main control for how hard Claude thinks is the [3]effort level[/3], which [4]Change the model and effort[/4] covers. Wording like that can still nudge Claude within its effort setting, but it won’t lift it past it.
+74 One phrase that does still help is [1]be ambitious[/1]. Claude tends to read a request conservatively and build the smallest thing that satisfies it, since it can’t see how much you were hoping for. When you want the fuller version, with the edge cases handled and the natural follow-on included, say so:
+75 That’s telling Claude about scope, which only you know, rather than how hard to think.
+76 And when you’re exploring rather than fixing something specific, a vague prompt like [1]what would you improve in this file?[/1] is completely fine. You’ll correct a bit more as you go, and that’s the trade-off.
+77 Brainstorm with Claude first
+78 When you don’t know exactly what you want yet, you don’t have to work it all out before you prompt. Ask Claude to interview you instead:
+79 Claude comes back with multiple-choice questions about the parts you haven’t pinned down: per-user versus per-key limits, what happens to requests over the limit, what’s out of scope. It keeps asking until the answers add up to a spec.
+80 Once [1]SPEC.md[/1] exists, start a fresh session to build from it, so the build begins with a clean context and a written definition of done. It’s also the file you’ll point the reviewer at later, in [2]Give Claude a check to run[/2].
+81 Keep CLAUDE.md short
+82 Claude Code loads [1][2]CLAUDE.md[/2][/1] into every session, which means every line in it takes a little of Claude’s attention on [3]every[/3] task, whether it’s relevant or not. That’s why the file works best when it only holds what Claude couldn’t work out from the code itself:
+83 How to confirm work in this repo: the exact test, typecheck, and lint commands, and how to run a single test file
+84 Places where the code is misleading: an old pattern that’s everywhere but that new code must not copy, or a directory that looks unused but isn’t
+85 Decisions that aren’t in the repo: which error helper the team settled on, how deploys work, what needs a migration review
+86 Anything you’ve had to correct twice already
+87 A [1]CLAUDE.md[/1] that passes that test stays short:
+88 To confirm the file loaded, run [1][2]/context all[/2][/1] in a new session with [3]Remote Control[/3] off. Look for [4]CLAUDE.md[/4] in the [5]Memory files[/5] list.
+89 Notice that the typecheck line is only the command. Claude needs to know the command so it can check its own work as it goes. To have Claude Code run the typecheck itself and send Claude back to work when it fails, use a [1][2]Stop[/2] hook[/1].
+90 You don’t have to write the file from scratch:
+91 [1]/init[/1] generates a starting version from your codebase. From there the work is mostly removing lines. The [2]memory guide[/2] recommends staying under 200.
+92 [1]/doctor[/1] suggests cuts for anything Claude can [2]already work out from the code[/2].
+93 [1]/doctor prompt-audit[/1] flags instructions that were written for older models, point at files that no longer exist, or [2]contradict each other[/2].
+94 Your personal preferences go in [1]CLAUDE.local.md[/1] instead of [2]CLAUDE.md[/2], and you add that file to [3].gitignore[/3] so it stays out of the repo.
+95 If your repo already has an [1]AGENTS.md[/1], Claude [2]reads it[/2] until you add a [3]CLAUDE.md[/3] or [4]CLAUDE.local.md[/4]. To have Claude read both, [5]import [6]AGENTS.md[/6][/5] into the file you add.
+96 If Claude keeps ignoring a line that [1]is[/1] in [2]CLAUDE.md[/2], adding IMPORTANT probably won’t fix it. Either the file has grown long enough that the line gets lost, or the line is a rule that can’t have exceptions, in which case it belongs in a [3]hook[/3].
+97 Scope rules to one part of the codebase
+98 If a rule only matters in one part of the codebase, put it in [1][2].claude/rules/[/2][/1] with a [3]paths:[/3] filter so it only loads when Claude is actually working there. For example, this [4].claude/rules/api.md[/4] loads for TypeScript files under [5]src/api/[/5]:
+99 Put team procedures in skills
+100 A more capable model knows more about engineering, but not how [1]your[/1] team does a release, what your incident runbook says, or how you want API docs written. That kind of knowledge goes in a [2]skill[/2]: a procedure or a piece of team knowledge saved at [3].claude/skills/<name>/SKILL.md[/3].
+101 Skills are also lighter on context than [1]CLAUDE.md[/1] for this kind of thing. For a skill Claude can start on its own, it sees the name and description in every session, but only [2]reads the full file[/2] when the task calls for it. A long release procedure sitting in a skill doesn’t weigh on your unrelated bug fix the way it would in [3]CLAUDE.md[/3].
+102 The [1]CLAUDE.md[/1] rule applies to skills too: only write down what Claude can’t find on its own.
+103 For a workflow with side effects, like actually cutting that release, add [1]disable-model-invocation: true[/1]. Claude then [2]can’t start the skill on its own[/2], and it only runs when you type [3]/release[/3] yourself. Saved as [4].claude/skills/release/SKILL.md[/4], it could look like this:
+104 Connect the tools Claude needs
+105 Some of what Claude can’t see lives in another system entirely, like your issue tracker or your error dashboard. If that system has a CLI, that’s usually the easiest way in. With [1]gh[/1] installed and signed in, for example, Claude will open pull requests and read review comments without any explanation from you. For a CLI it hasn’t seen before, pointing it at [2]--help[/2] is enough.
+106 For systems without a CLI, there’s [1]MCP[/1]. You add a server from your shell:
+107 To see the server, run [1]/mcp[/1] in a new session in the project where you added it. Each connected server adds its tool names and instructions to the context, so it’s worth [2]turning off the ones you don’t need[/2] in the [3]/mcp[/3] panel.
+108 And if you work in a typed language, a [1]code intelligence plugin[/1] lets Claude jump straight to a definition instead of reading through many files to find it.
+109 Give Claude a check to run
+110 Claude stops when the work looks done. If it has nothing to run that tells it whether the work actually [1]is[/1] done, “looks done” is all it has to go on. In practice that makes you the test suite, and every mistake sits there until you happen to notice it.
+111 If you give it something that comes back pass or fail, Claude can close that loop itself. It makes the change, runs the check, and if something broke it reads the output and fixes it before running the check again.
+112 Give Claude something it can run that comes back pass or fail. Once it has that, it can keep going on its own and you don’t have to watch.
+113 The check can be almost anything, as long as Claude can read the result:
+114 A test file
+115 A build’s exit code
+116 A linter
+117 A script that diffs output against a fixture
+118 A [1]browser screenshot[/1] next to the mockup
+119 If your repo already has one of these, the single most useful line in your [1]CLAUDE.md[/1] is the command that runs it.
+120 How strict you make the check is up to you. The options go from Claude deciding for itself all the way to Claude Code enforcing it:
+121 In the prompt: [1]run the auth tests after, and keep going until they pass[/1]. Claude decides for itself when it’s satisfied. This works for any task, today, with no setup.
+122 As a goal: [1][2]/goal all tests in tests/auth pass and lint is clean[/2][/1] sets a condition that a separate model checks against the conversation after every turn, and Claude keeps going until it’s met. You rarely need this in the session yourself. It matters for long background runs, where Claude sometimes ends a turn with a progress summary while items are still open, and the goal sends it back.
+123 As a Stop hook: a [1][2]Stop[/2] hook[/1] runs your script whenever Claude tries to end its turn, and sends Claude back to work if the script exits with code 2. This one is enforced by Claude Code (the harness), with exceptions such as the [3]block limit[/3] and [4]structured output that matches your schema[/4]. There’s an [5]example further down[/5].
+124 By someone who didn’t write the code: in the terminal, [1][2]/code-review[/2][/1] reviews the diff in a fresh subagent that hasn’t seen your conversation.
+125 Whichever option you use, ask Claude for [1]evidence[/1]: the command it ran and its output, or the screenshot. “All tests pass” on its own tells you very little, and reading the output is faster than rerunning the check yourself. For a session you weren’t watching, it’s also the only evidence you have.
+126 Once Claude says it’s done, you can also run [1][2]/verify[/2][/1] in the session, which has Claude build and run the app and look at the result. That catches the kind of problem that tests and typechecks miss.
+127 Review against your spec
+128 If you’d rather have the review check the work against your plan than hunt for bugs in general, write the review prompt yourself:
+129 Don’t drop the [1]skip style[/1] part of that prompt. A reviewer that’s asked to find problems will always find [2]something[/2]. If you fix every finding, you end up with extra abstraction layers and tests for cases that can’t happen.
+130 Enforce the check with a Stop hook
+131 The [1]Stop[/1] hook version of the typecheck rule is a few lines in [2].claude/settings.json[/2]. Exit code 2 is what blocks the stop. Whatever the command prints to stderr goes back to Claude as the reason it can’t finish yet, which is why the compiler output is redirected there:
+132 To see it work, introduce a type error in your code, then ask Claude a question. Instead of finishing, Claude receives the compiler errors and keeps going until [1]tsc[/1] passes. If the hook blocks [2]eight stops in a row[/2] with no tool call between them, Claude Code overrides the next block and ends the turn. To raise the cap, set [3][4]CLAUDE_CODE_STOP_HOOK_BLOCK_CAP[/4][/3].
+133 Enforce the rules that can’t have exceptions
+134 For a rule you don’t want left to Claude’s judgment, use a hook, a deny rule, or a managed setting. [1]CLAUDE.md[/1] is for guidelines, and Claude is allowed to decide a guideline doesn’t apply.
+135 Take three rules you might have in [1]CLAUDE.md[/1] today: [2]Never read .env[/2], [3]Always run the formatter after editing[/3], [4]Don't touch the migrations folder[/4]. Claude will follow these almost every time. For the few where “almost” isn’t good enough, move them out of [5]CLAUDE.md[/5] and into configuration that Claude Code (the harness) applies itself. From then on, the outcome doesn’t depend on what the model remembers or decides.
+136 Enforce steps with hooks
+137 [1]Hooks[/1] run something of yours at fixed points in Claude’s loop: before or after a tool call, when Claude tries to stop, when a session starts, and so on. That something can be:
+138 A shell command (the usual case)
+139 A POST to an HTTP endpoint
+140 A tool call on one of your MCP servers
+141 A [1][2]prompt[/2] or [3]agent[/3] hook[/1], which lets a model decide
+142 A [1]prompt[/1] or [2]agent[/2] hook asks [3]another model[/3] to decide, so it isn’t deterministic either. To enforce a rule, use a [4]command[/4], [5]http[/5], or [6]mcp_tool[/6] hook. On events such as [7]PreToolUse[/7], add [8][9]onFailure: "block"[/9][/8] to that hook so a crash or timeout also stops the action. For a hook that scans commits for secrets, say, you’d rather block the commit than let it through unscanned while the scanner is down.
+143 Here’s the formatter rule as a [1]PostToolUse[/1] hook. It runs after every [2]Edit[/2] or [3]Write[/3], and whether Claude remembers the rule no longer matters, because Claude isn’t the one running it:
+144 To check the hook, ask Claude to use the [1]Edit[/1] tool to add a badly indented line to a file Prettier formats. The saved file comes back with the indentation fixed. To also format files that Claude changes with a shell command such as [2]sed -i[/2], [3]add a hook that scans the working tree[/3] for changed files.
+145 The migrations rule becomes a [1][2]PreToolUse[/2] hook[/1] that exits with code 2 for paths under [3]migrations/[/3]. Ask Claude to [4]write a hook that blocks edits to the migrations folder[/4], then check [5]/hooks[/5]. To block edits by some shell commands too, add an [6][7]Edit(./migrations/**)[/7] deny rule[/6]. Don’t overdo it, though: a hook is for a rule with [8]zero[/8] exceptions, and [9]Prefer named exports[/9] has plenty, so that one stays in [10]CLAUDE.md[/10].
+146 Limit access with permission rules and the sandbox
+147 [1]Permission rules[/1] decide what Claude is allowed to run, read, and fetch. [2]deny[/2] rules hold in every permission mode, including auto and [3]bypassPermissions[/3], which is exactly why the [4].env[/4] rule belongs there:
+148 To check the [1]deny[/1] rules, ask Claude to open [2].env[/2] with the [3]Read[/3] tool. Claude Code blocks the call.
+149 Rules match tool calls, not intent, so it’s worth knowing where the edges are:
+150 Claude Code also applies the [1]Read[/1] rule to [2]some Bash commands[/2], such as [3]cat .env[/3].
+151 The rule doesn’t apply to a script that opens the file.
+152 A [1]WebFetch[/1] deny rule for a domain does nothing about [2]curl[/2] to that same domain, unless the sandbox is on.
+153 For an OS-level limit on filesystem or network access, turn on the [1]sandbox[/1] with [2]/sandbox[/2] in a session. It limits Claude’s shell commands on macOS, Linux, and WSL2 and [3]picks up your [4]Read[/4] deny rules and [5]WebFetch(domain:...)[/5] rules[/3] too.
+154 By default Claude can still ask to retry a blocked command outside the sandbox, and that request goes through the normal permission flow. [1]Strict sandbox mode[/1], in the [2]/sandbox[/2] [3]Overrides[/3] tab, turns that retry off.
+155 Auto mode is a classifier model that judges actions. It’s good at that, but like any judgment call it can be wrong. You can also tune what it treats as risky, and your org can turn it off entirely, so your “never” rules belong in deny rules or hooks.
+156 Choose who a rule applies to
+157 Where a rule lives decides who it applies to:
+158 [1].claude/settings.local.json[/1] and [2]~/.claude/settings.json[/2] are yours alone. When you select [3]Yes, and don’t ask again[/3] for a command, Claude Code saves that rule to the local file.
+159 [1].claude/settings.json[/1] and the hooks in it belong to the repo. Once you commit them, they apply to everyone who works in the repo. Its deny rules apply right away. Its [2]allow[/2] rules wait until each person accepts the [3]trust dialog[/3] for that folder, and [4]workspace trust[/4] also decides when its hooks start running on their machine.
+160 [1]Managed settings[/1] belong to the organization. They come from the admin console, MDM, or a [2]managed-settings.json[/2] file, and they’re the place for a security team’s policy. For their limits, see [3]What a developer can change[/3]. If you are the person who sets them, see [4]Set up Claude Code for your organization[/4].
+161 Whatever the scope, keep the enforced set small. Every hook and deny rule will occasionally fire when it shouldn’t, and someone has to maintain each one. If you ever find yourself at forty of them, most are probably preferences that Claude could have weighed on its own.
+162 Change a default
+163 The defaults are good enough to leave alone until a task costs more time, tokens, or interruptions than it should. When that happens, run [1]/usage[/1] in the session to see where it went.
+164 A new session already makes a handful of decisions for you:
+165 Interactive terminal and VS Code sessions start in auto mode.
+166 It runs [1]Claude Opus at medium effort[/1] on most plans and providers.
+167 It decides whether to delegate work to subagents.
+168 It compacts the conversation as it grows.
+169 Most of the time you never think about these. When a task does cost more than it should, one of these four is usually why.
+170 Change the permission mode
+171 Both ends of the permission range have a cost:
+172 [1]Manual mode[/1]: you approve every edit and every command that isn’t read-only yourself. Safe, but after the tenth prompt you start approving without reading, and nothing moves while you’re away from the keyboard.
+173 [1][2]bypassPermissions[/2][/1]: approves everything your deny and ask rules don’t cover, which only makes sense in a disposable container.
+174 [1]Auto mode[/1] sits between the two, and it’s what interactive terminal and VS Code sessions [2]start in[/2]. Claude works without stopping for routine approvals, and a classifier model checks actions in [3]a fixed order[/3] before they run. It concentrates on [4]the things you’d want a person to stop[/4]:
+175 [1]curl | bash[/1]
+176 Production deploys and migrations
+177 Force pushes over other people’s work
+178 Sensitive data sent to external endpoints
+179 Actions that look driven by content Claude read rather than by you
+180 When auto mode blocks an action, the action shows up under [1]Recently blocked[/1] in [2]/permissions[/2], where you can [3]approve the action so Claude may retry[/3]. After [4]three blocks in a row[/4] (or twenty in total), auto mode pauses and goes back to asking you.
+181 The sandbox still confines the [1]shell commands it wraps[/1].
+182 You can also say [1]don't push until I've reviewed[/1] in the conversation, and the classifier [2]treats that as a block signal[/2]. It’s still a model reading the transcript, and the sentence can get lost when the conversation compacts, so anything that matters belongs in a deny rule.
+183 The opposite problem is the classifier repeatedly stopping something that’s routine in your setup. Rather than approving it manually every time, add it to [1]autoMode.allow[/1] or describe your trusted infrastructure in the [2]auto mode configuration[/2]. It’s plain English rather than patterns, and [3][4]/auto-mode-setup[/4][/3] can draft the [5]environment[/5] part for you from your project and recent sessions:
+184 Keep [1]"$defaults"[/1] in every list you set, because without it your entries [2]can replace[/2] that list’s built-in rules instead of adding to them. You can lose the built-in context in [3]environment[/3], the exceptions in [4]allow[/4], and the blocks on force pushes and production deploys in [5]soft_deny[/5].
+185 The [1]autoMode[/1] block also has to live in [2]~/.claude/settings.json[/2] rather than the project, because the classifier ignores [3]autoMode[/3] in project settings.
+186 If you’d rather see an edit or command before it happens, [1]Shift+Tab[/1] in the session cycles through the permission modes, Manual included, or start with [2]claude --permission-mode manual[/2] from your shell. If Manual then asks too often, [3]/fewer-permission-prompts[/3] scans your recent transcripts for common read-only Bash and MCP calls and adds them to an allowlist in [4].claude/settings.json[/4].
+187 Change the model and effort
+188 [1]Effort[/1] is the main control for how long Claude thinks. On most plans and providers, the [2]default Opus[/2] runs at [3]medium[/3], which is plenty for everyday feature work with a clear scope. The times you’d move it, with [4]/effort[/4] in the session:
+189 Raise it with [1]/effort high[/1] or [2]/effort xhigh[/2] when getting it right depends on cases that are quick to overlook. Think of a bug in code you didn’t write, a flaky test, or a schema change where Claude has to find every reader of the old shape. Claude then checks more edge cases and verifies more of its work before answering, which is where the extra time and tokens go.
+190 Lower it with [1]/effort low[/1] when you’re going back and forth quickly and reviewing each result anyway: brainstorming, a first sketch, a rename across a few files. Claude gets you a starting point sooner, and since you’re steering every step, the extra deliberation wouldn’t have changed much besides the wait.
+191 Save [1]max[/1] for a hard problem you want Claude to work through without you, like hunting for a security vulnerability. On ordinary tasks it tends to overthink, so the answer costs more and may be no better than [2]high[/2] would have given you.
+192 When only the next message needs it, like one tricky question in the middle of otherwise routine work, put [1][2]ultrathink[/2][/1] in that prompt instead of changing the setting.
+193 For the model itself, the default Opus handles most coding well and Sonnet costs less on routine work. To use [1]Claude Fable 5.2[/1], run [2]/model fable[/2]. Haiku is a good fit for subagents doing simple jobs.
+194 Know what subagents cost
+195 Claude can delegate work to [1]subagents[/1]:
+196 It can send broad codebase searches to the built-in Explore agent.
+197 It can [1]fork[/1] side tasks while fork mode is on (the default).
+198 The subagents it starts run in the background by default, so your main conversation keeps moving.
+199 If Claude does the work itself and you wanted a subagent, ask for one in your prompt.
+200 Subagents pay off in these situations:
+201 Running independent pieces of work at the same time, so the whole task finishes sooner
+202 Keeping long output, like a full test run or a wide search, out of your main conversation, where it would otherwise ride along for the rest of the session
+203 Getting a reviewer that hasn’t seen how the code was written
+204 Giving a task fewer tools than the main session has, like a reviewer that can read but not edit
+205 What they cost you is mostly tokens, since every subagent sends its own requests and they count against the same usage as your main conversation. Sometimes it’s time as well: a fresh subagent first has to gather context your conversation already had, so it can end up [1]slower[/1] than doing the task where you are.
+206 And by default it’s the same model (or a smaller one) on the same task. You get parallelism or a fresh pair of eyes out of it, but not a smarter answer.
+207 To spend less on them:
+208 Set [1][2]model: haiku[/2][/1] in a subagent’s definition if its work is simple, like collecting the files that import a module or checking links in the docs. That kind of job doesn’t need the bigger model, and Haiku costs a lot less per request.
+209 Ask for short summaries back, so twenty results don’t fill your context anyway.
+210 Give a custom subagent in [1].claude/agents/[/1] only [2]tools: Read, Grep, Glob[/2]. Now it’s a reviewer that can’t edit anything, and that limit is enforced by Claude Code rather than requested in a prompt.
+211 That reviewer is one short file, [1].claude/agents/reviewer.md[/1]:
+212 Ask Claude to [1]have the reviewer compare the rate limiter against SPEC.md[/1] and the gaps come back into your session, where Claude can fix them.
+213 Keep cost and context down
+214 With a 1M-token window on most current models and [1]auto-compaction[/1] before it fills, you’ll rarely run out of context. You can still [2]pay[/2] for context you don’t need, though. Every request sends the whole conversation, so a session that’s collected three unrelated tasks re-reads all three on every turn of the fourth. That’s [3]discounted while the cache is warm[/3] and full price once it expires.
+215 [1][2]/usage[/2][/1] is the first place to look. On Pro, Max, Ultra, Team, and Enterprise it breaks your usage down by skill, subagent, plugin, and MCP server. It also flags patterns like long context or frequent cache misses once one of them passes 10% of your usage. From there, the usual fixes:
+216 [1]/clear[/1] between unrelated tasks, so the next task doesn’t keep paying for the previous one’s history. In the terminal, [2]/clear oauth-migration[/2] names the session you’re leaving, so you can find it in [3]/resume[/3] later.
+217 [1]/compact[/1] with a focus, like [2]/compact keep the API changes and the test commands[/2]. On a long session [3]/compact[/3] is itself a big request, since it reads the whole conversation to summarize it, and even more so once the cache has expired.
+218 Keep an eye on background work: a [1]/loop[/1], a goal’s check after every turn, and Claude’s own subagents all keep sending requests while you aren’t typing.
+219 The [1]prompt cache[/1] lasts about an hour on a subscription and five minutes on an API key, cloud provider, or usage credits. Subagents get five minutes unless you change it.
+220 On the one-hour cache, Claude Code can [1]compact an idle session[/1] that holds about 200K tokens or more, so you continue from a summary. If you don’t need the history at all, a fresh session still costs less.
+221 Steer the session
+222 Watch the first minute, press [1]Esc[/1] the moment Claude drifts, and after two failed corrections run [2]/clear[/2] and write a better prompt instead of a third.
+223 No amount of configuration replaces watching the first minute and stepping in when Claude heads somewhere you didn’t intend. There are only a few controls for that, and they’re worth knowing by heart:
+224 [1]Esc[/1] stops Claude’s current turn and keeps everything up to that point, so you can redirect. To stop background subagents in the terminal, use their [2]stop shortcut[/2].
+225 In a local terminal session, [1]/rewind[/1], or [2]Esc[/2] twice on an empty prompt, opens the [3]rewind menu[/3]. There you roll the code, the conversation, or both back to an earlier prompt. That makes it low-risk to try the bolder approach first and rewind if it doesn’t work out. The same menu can also summarize part of the conversation when it has gone stale.
+226 [1]/clear[/1] starts over. If you’ve corrected the same thing twice and it’s still wrong, a third correction mostly adds to a conversation that already contains two failed attempts for Claude to keep re-reading. [2]/clear[/2] plus one new prompt that folds in what you learned works better almost every time.
+227 Checkpoints cover the files Claude edited with its own file tools in your main conversation, so a file that only a Bash command touched [1]isn’t restored[/1]. They work alongside git rather than replacing it.
+228 Two smaller ones: [1][2]/btw[/2][/1] answers a quick question without adding anything to the history. For work that spans several days, [3]/rename oauth-migration[/3] in the session names it, so that [4][5]claude --resume oauth-migration[/5][/4] from your shell picks it back up later. [6]claude --continue[/6] resumes the most recent one.
+229 Let Claude run without you
+230 Before a run goes unattended, make sure it knows what done looks like, can check its own work, and can only touch what it should. Give it a cap on turns or spend, and have a person approve the result at the end.
+231 Everything on this page matters a little more once you’re not around to catch mistakes. While you’re watching, Claude missing some piece of context isn’t a big deal: you notice within a message or two and tell it. In a run you started before going to bed, nobody tells it, and you find out the next morning that it spent the whole night building on the wrong assumption.
+232 Before you leave a task running on its own, it’s worth going through these five questions with that specific task in mind:
+233 Does it know what done looks like? A goal condition, a spec file, or a failing test it has to turn green.
+234 Can it check its own work? The test suite, a [1]Stop[/1] hook, some kind of review step.
+235 What’s it allowed to touch? Permission rules, [1]dontAsk[/1], the sandbox, a worktree, the one branch it may push to.
+236 What stops it? [1]--max-turns[/1], [2]--max-budget-usd[/2], a spend limit.
+237 Where does the result go, and who signs off? A PR, a comment, or a summary, and then a person approving the merge, the deploy, or anything else you can’t take back.
+238 Run Claude from a script
+239 [1][2]claude -p "prompt"[/2][/1] runs once and exits, which is how Claude Code ends up in CI jobs, git hooks, and shell loops.
+240 In a script you’ll almost always want a few more flags:
+241 [1][2]--bare[/2][/1] skips your hooks, skills, MCP servers, and [3]CLAUDE.md[/3] files from the repo and your home directory. Set [4]ANTHROPIC_API_KEY[/4], pass an [5][6]apiKeyHelper[/6][/5] in the [7]--settings[/7] file, or use your cloud provider’s credentials, because bare mode doesn’t use your claude.ai login.
+242 [1]--append-system-prompt[/1], [2]--mcp-config[/2], and [3]--settings[/3] explicitly pass in what the run [4]does[/4] need. Hooks you pass with [5]--settings[/5] [6]don’t run under [7]--bare[/7][/6], so don’t use [8]--bare[/8] for a run that needs them.
+243 [1]--allowedTools[/1] pre-approves its tools, and [2][3]--permission-mode dontAsk[/3][/2] refuses most other calls that would have prompted.
+244 [1]--output-format json[/1] gives you a single result object to parse, and [2]stream-json[/2] with [3]--verbose[/3] streams events as they happen.
+245 Put together, that looks like this:
+246 When a run finishes, Claude replies [1]OK[/1] or [2]FAIL[/2], and a run that hits the turn limit exits with an error instead. Try it on three files first, see what goes wrong, fix the prompt, then run the rest.
+247 Auto mode works with [1]-p[/1] too if you pass [2]--permission-mode auto[/2]. In a non-interactive run, a classifier block denies that one action and Claude carries on, and repeated blocks don’t pause the run the way they do in a terminal. Read [3]how the thresholds apply there[/3] before you rely on it.
+248 Start runs on a schedule or an event
+249 Something has to start a run: you, a timer, or an event like a failed CI check or a new PR.
+250 Inside an open session that’s [1][2]/loop[/2][/1], which repeats a prompt on an interval:
+251 Each run is another turn in the same session, so don’t leave one going in a long conversation.
+252 For anything that should happen while your laptop is closed, [1][2]/schedule[/2][/1] in the CLI sets up a [3]cloud scheduled task[/3] that runs on a timer. It needs a claude.ai login rather than an API key. You can add a GitHub-event trigger by asking Claude, or an API trigger at [4]claude.ai/code/routines[/4].
+253 Before you leave a cloud scheduled task running, protect [1]main[/1] with a [2]GitHub branch rule the task can’t bypass[/2]. And watch the first few runs of anything new before trusting it unattended.
+254 Run sessions in parallel
+255 When you have separate pieces of work going at once, give each its own checkout so the edits can’t collide. [1][2]claude -w feature-auth[/2][/1] starts a session in a new worktree, and the desktop app does the same when you [3]turn on the [4]Worktree[/4] option[/3]. Each Anthropic-hosted [5]cloud session[/5] gets its own checkout.
+256 A worktree is a fresh checkout, which means gitignored files like [1].env[/1] aren’t there and dependencies aren’t installed. For the first, list the gitignored files you need in a [2][3].worktreeinclude[/3][/2] at the repo root (same syntax as [4].gitignore[/4]) and Claude Code copies them into every worktree it creates:
+257 Keep the list to small files, since [1]node_modules[/1] in there would mean a full copy per worktree. For dependencies, keep the install command in [2]CLAUDE.md[/2] so Claude can run it in a new checkout.
+258 You rarely have to clean any of this up yourself:
+259 When you exit an unnamed worktree session, Claude Code [1]can remove a worktree it created with git[/1] if [2]git status[/2] is clean and there are no new commits. Otherwise, or if you named the session with [3][4]-n[/4] or [5]/rename[/5][/3], Claude Code asks first.
+260 Subagent and background-session worktrees that get left behind [1]can be removed automatically[/1] once they’re older than [2]cleanupPeriodDays[/2] and hold no work.
+261 A [1]claude -p --worktree[/1] run is one you clean up yourself, since it exits without asking. Remove those with [2]git worktree remove <path>[/2], and if git refuses because the worktree is locked, [3]git worktree unlock <path>[/3] first.
+262 For one big mechanical change across many files, [1][2]/batch migrate every handler to the v2 response helpers[/2][/1] splits the work into 5 to 30 units and shows you the plan. Once you approve it, each unit gets its own worktree and opens a PR or reports what happened. From your shell, [3][4]claude agents[/4][/3] (still a research preview) gives you one screen for your background sessions.
+263 A second session also works as an independent reviewer. One session writes the rate limiter, and another in the same checkout reviews [1]@src/middleware/rateLimiter.ts[/1] without having watched it being written. Paste the reviewer’s findings into the first session, or ask the reviewer to [2]send them[/2].
+264 What you can stop doing
+265 Every one of these was good advice when it was written. Most were workarounds for something the model couldn’t reliably do yet, and the models have since caught up. If a few are still habits, here’s why it’s safe to drop them.
+266 The old advice
+267 Why it’s gone
+268 The context window is your main constraint, manage it aggressively
+269 Most current models have a 1M-token window and compaction happens on its own, so running out is rare. [1]/clear[/1] between tasks is still worth doing, because a focused context gets you better answers and costs less.
+270 Add IMPORTANT or ALL CAPS to instructions Claude keeps missing
+271 Older models sometimes needed the emphasis. Current ones follow a plainly worded line, and piling on emphasis mostly makes Claude over-apply the rule. If it’s a rule that can’t bend, turn it into a hook or a deny rule. If the line is getting lost in a long file, the file needs to be shorter.
+272 Use subagents to protect your context window
+273 Running out of context is rarely the problem anymore. Subagents are still great for parallel work, keeping noisy output out of your way, and independent review, but each of those costs extra tokens.
+274 Delegate to a subagent for a better answer
+275 Handing the same task to a subagent doesn’t make the answer any better. A fresh reviewer does help, because it hasn’t seen your reasoning, which is a different thing from delegating.
+276 [1]think hard[/1], [2]think harder[/2], [3]be thorough[/3] in the prompt
+277 Effort is the control for that. Those phrases are ordinary prompt text that nudges Claude within its effort setting rather than keywords that raise it. [1]ultrathink[/1] still works: it asks for deeper reasoning on that single turn without touching your effort setting.
+278 Tell Claude to keep going, loop until done, don’t be lazy
+279 Current models usually continue through an agreed task without being told. Giving Claude a check to pass is different, and still worth doing. If a run does stop short, say [1]continue[/1], and for runs nobody’s watching, [2][3]/goal[/3][/2] or a [4][5]Stop[/5] hook[/4] can send Claude back to work.
+280 Describe your architecture and file layout in [1]CLAUDE.md[/1]
+281 Claude reads the repo itself. Only write down what isn’t in there.
+282 If any other advice on this page ever starts to feel like busywork, that’s probably a sign it belongs in this table too.
+283 Related resources
+284 [1]How Claude Code works[/1]: the loop, the tools, and what loads at startup
+285 [1]Explore the context window[/1]: what uses space in a session and when it loads
+286 [1]Extend Claude Code[/1]: the choice between skills, hooks, MCP, subagents, and plugins
+287 [1]Choose a permission mode[/1] and [2]Configure permissions[/2]
+288 [1]Manage costs effectively[/1]
+289 [1]Run Claude Code programmatically[/1] and [2]Automate work with cloud scheduled tasks[/2]
+290 For team leads and admins: [1]Set up Claude Code for your organization[/1]

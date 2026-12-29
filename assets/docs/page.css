@@ -1,0 +1,31 @@
+html { --scroll-mt: 152px; --assistant-sheet-width: 0px }
+@media (max-width:1023px) { html { --scroll-mt:160px } }
+[data-assistant-bar] textarea { height:60px!important }
+@media (max-width:767px) {
+  [data-assistant-bar] textarea { height:68px!important; font-size:16px; line-height:24px }
+}
+.docs-menu {
+  position:fixed; z-index:200; box-sizing:border-box; margin:0; inset:auto;
+  width:max-content; max-width:calc(100vw - 24px); min-width:min(230px,calc(100vw - 24px));
+  max-height:72dvh; padding:6px; background:#fff; color:#292a2b; border:1px solid #dedede;
+  border-radius:14px; box-shadow:0 12px 32px rgb(0 0 0 / 10%); overflow:auto;
+  font:14px/1.5 "Anthropic Sans",system-ui,sans-serif;
+}
+.docs-menu[hidden] {display:none}
+.docs-menu:modal { inset:10dvh auto auto 50%; transform:translateX(-50%); width:min(580px, calc(100vw - 32px)); max-height:80dvh }
+.docs-menu::backdrop {background:rgb(10 10 10 / 32%)}
+.docs-menu :is(a,button) {color:inherit; text-align:left; display:block; width:100%; padding:10px 12px; border-radius:9px; cursor:pointer; font:inherit}
+.docs-menu :is(a,button):is(:hover,:focus-visible) {background:#f2f2f1; outline:none}
+.docs-menu :is(small,strong) {display:block; padding:7px 12px; font-size:12px; color:#6b6b6b}
+.docs-menu a small {padding:2px 0 0}
+.docs-menu strong {border-bottom:1px solid #ecebea; margin:6px 0}
+.docs-menu input {width:100%; padding:12px; outline:none; border-bottom:1px solid #dedede; background:inherit; color:inherit; font:16px/1.5 "Anthropic Sans",system-ui,sans-serif}
+html.dark .docs-menu {background:#1e1e1e; color:#eee; border-color:#393939}
+html.dark .docs-menu :is(a,button):is(:hover,:focus-visible) {background:#363636}
+html.dark .docs-menu :is(small,strong) {color:#bcbcbc; border-color:#393939}
+.docs-status {position:fixed; bottom:96px; left:50%; transform:translateX(-50%); z-index:150; color:#fff; background:#202020; padding:8px 18px; border-radius:14px; font-size:14px}
+#content .code-block [data-component-part="scroll-area-viewport"] {scrollbar-width:thin}
+#content .code-block [data-component-part="scroll-area-viewport"]::-webkit-scrollbar { display:block; height:6px }
+#content .code-block [data-component-part="scroll-area-viewport"]::-webkit-scrollbar-thumb {background:#bababa; border-radius:5px}
+#content .code-block [data-component-part="scroll-area-viewport"]:not([data-has-overflow-x]) { scrollbar-width:none }
+#content .code-block [data-component-part="scroll-area-viewport"]:not([data-has-overflow-x])::-webkit-scrollbar {display:none}

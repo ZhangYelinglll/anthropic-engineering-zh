@@ -1,0 +1,13 @@
+@font-face{font-family:Reader Hei;src:url(fonts/NotoSansSC-subset.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Reader Song;src:url(fonts/NotoSerifSC-subset.woff2) format("woff2");font-weight:100 900;font-display:swap}
+html:lang(zh-CN) {
+  --anthropic-sans: anthropicSans, "Reader Hei", "PingFang SC", sans-serif;
+  --anthropic-serif: anthropicSerif, "Reader Song", "Songti SC", serif;
+}
+article :is(.post-text, .post-text li, .sg7Vka_summary, .UxquqW_Content p, .EaEYjq_FootnoteItem) {
+  font-family: var(--anthropic-serif); line-height:1.82; overflow-wrap:anywhere
+}
+article :is(h1,h2,h3,h4,.F4VsqW_Text,.mHAjEq_Text,.t8BUuq_content,dt,figcaption) { font-family:var(--anthropic-sans) }
+article :is(h1,h2,h3,h4) { line-height:1.35; text-wrap:pretty }
+article :is(.w-richtext p,.w-richtext li) { font-family:var(--anthropic-sans); line-height:1.78; overflow-wrap:anywhere }
+article .w-richtext :is(h2,h3), article [class*=DetailHero] h1 { font-family:var(--anthropic-serif); line-height:1.32 }

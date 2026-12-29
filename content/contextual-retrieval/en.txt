@@ -1,0 +1,88 @@
+0 Introducing Contextual Retrieval
+1 For an AI model to be useful in specific contexts, it often needs access to background knowledge. For example, customer support chatbots need knowledge about the specific business they're being used for, and legal analyst bots need to know about a vast array of past cases.
+2 Developers typically enhance an AI model's knowledge using Retrieval-Augmented Generation (RAG). RAG is a method that retrieves relevant information from a knowledge base and appends it to the user's prompt, significantly enhancing the model's response. The problem is that traditional RAG solutions remove context when encoding information, which often results in the system failing to retrieve the relevant information from the knowledge base.
+3 In this post, we outline a method that dramatically improves the retrieval step in RAG. The method is called “Contextual Retrieval” and uses two sub-techniques: Contextual Embeddings and Contextual BM25. This method can reduce the number of failed retrievals by 49% and, when combined with reranking, by 67%. These represent significant improvements in retrieval accuracy, which directly translates to better performance in downstream tasks.
+4 You can easily deploy your own Contextual Retrieval solution with Claude with [1]our cookbook[/1].
+5 A note on simply using a longer prompt
+6 Sometimes the simplest solution is the best. If your knowledge base is smaller than 200,000 tokens (about 500 pages of material), you can just include the entire knowledge base in the prompt that you give the model, with no need for RAG or similar methods.
+7 A few weeks ago, we released [1]prompt caching[/1] for Claude, which makes this approach significantly faster and more cost-effective. Developers can now cache frequently used prompts between API calls, reducing latency by > 2x and costs by up to 90% (you can see how it works by reading our [2]prompt caching cookbook[/2]).
+8 However, as your knowledge base grows, you'll need a more scalable solution. That’s where Contextual Retrieval comes in.
+9 A primer on RAG: scaling to larger knowledge bases
+10 For larger knowledge bases that don't fit within the context window, RAG is the typical solution. RAG works by preprocessing a knowledge base using the following steps:
+11 Break down the knowledge base (the “corpus” of documents) into smaller chunks of text, usually no more than a few hundred tokens;
+12 Use an embedding model to convert these chunks into vector embeddings that encode meaning;
+13 Store these embeddings in a vector database that allows for searching by semantic similarity.
+14 At runtime, when a user inputs a query to the model, the vector database is used to find the most relevant chunks based on semantic similarity to the query. Then, the most relevant chunks are added to the prompt sent to the generative model.
+15 While embedding models excel at capturing semantic relationships, they can miss crucial exact matches. Fortunately, there’s an older technique that can assist in these situations. BM25 (Best Matching 25) is a ranking function that uses lexical matching to find precise word or phrase matches. It's particularly effective for queries that include unique identifiers or technical terms.
+16 BM25 works by building upon the TF-IDF (Term Frequency-Inverse Document Frequency) concept. TF-IDF measures how important a word is to a document in a collection. BM25 refines this by considering document length and applying a saturation function to term frequency, which helps prevent common words from dominating the results.
+17 Here’s how BM25 can succeed where semantic embeddings fail: Suppose a user queries "Error code TS-999" in a technical support database. An embedding model might find content about error codes in general, but could miss the exact "TS-999" match. BM25 looks for this specific text string to identify the relevant documentation.
+18 RAG solutions can more accurately retrieve the most applicable chunks by combining the embeddings and BM25 techniques using the following steps:
+19 Break down the knowledge base (the "corpus" of documents) into smaller chunks of text, usually no more than a few hundred tokens;
+20 Create TF-IDF encodings and semantic embeddings for these chunks;
+21 Use BM25 to find top chunks based on exact matches;
+22 Use embeddings to find top chunks based on semantic similarity;
+23 Combine and deduplicate results from (3) and (4) using rank fusion techniques;
+24 Add the top-K chunks to the prompt to generate the response.
+25 By leveraging both BM25 and embedding models, traditional RAG systems can provide more comprehensive and accurate results, balancing precise term matching with broader semantic understanding.
+26 A Standard Retrieval-Augmented Generation (RAG) system that uses both embeddings and Best Match 25 (BM25) to retrieve information. TF-IDF (term frequency-inverse document frequency) measures word importance and forms the basis for BM25.
+27 This approach allows you to cost-effectively scale to enormous knowledge bases, far beyond what could fit in a single prompt. But these traditional RAG systems have a significant limitation: they often destroy context.
+28 The context conundrum in traditional RAG
+29 In traditional RAG, documents are typically split into smaller chunks for efficient retrieval. While this approach works well for many applications, it can lead to problems when individual chunks lack sufficient context.
+30 For example, imagine you had a collection of financial information (say, U.S. SEC filings) embedded in your knowledge base, and you received the following question: [1]"What was the revenue growth for ACME Corp in Q2 2023?"[/1]
+31 A relevant chunk might contain the text: [1]"The company's revenue grew by 3% over the previous quarter."[/1] However, this chunk on its own doesn't specify which company it's referring to or the relevant time period, making it difficult to retrieve the right information or use the information effectively.
+32 Introducing Contextual Retrieval
+33 Contextual Retrieval solves this problem by prepending chunk-specific explanatory context to each chunk before embedding (“Contextual Embeddings”) and creating the BM25 index (“Contextual BM25”).
+34 Let’s return to our SEC filings collection example. Here's an example of how a chunk might be transformed:
+35 It is worth noting that other approaches to using context to improve retrieval have been proposed in the past. Other proposals include: [1]adding generic document summaries to chunks[/1] (we experimented and saw very limited gains), [2]hypothetical document embedding[/2], and [3]summary-based indexing[/3] (we evaluated and saw low performance). These methods differ from what is proposed in this post.
+36 Implementing Contextual Retrieval
+37 Of course, it would be far too much work to manually annotate the thousands or even millions of chunks in a knowledge base. To implement Contextual Retrieval, we turn to Claude. We’ve written a prompt that instructs the model to provide concise, chunk-specific context that explains the chunk using the context of the overall document. We used the following Claude 3 Haiku prompt to generate context for each chunk:
+38 The resulting contextual text, usually 50-100 tokens, is prepended to the chunk before embedding it and before creating the BM25 index.
+39 Here’s what the preprocessing flow looks like in practice:
+40 [1]Contextual Retrieval is a preprocessing technique that improves retrieval accuracy.[/1][2/]
+41 If you’re interested in using Contextual Retrieval, you can get started with [1]our cookbook[/1].
+42 Using Prompt Caching to reduce the costs of Contextual Retrieval
+43 Contextual Retrieval is uniquely possible at low cost with Claude, thanks to the special prompt caching feature we mentioned above. With prompt caching, you don’t need to pass in the reference document for every chunk. You simply load the document into the cache once and then reference the previously cached content. Assuming 800 token chunks, 8k token documents, 50 token context instructions, and 100 tokens of context per chunk, [1]the one-time cost to generate contextualized chunks is $1.02 per million document tokens[/1].
+44 Methodology
+45 We experimented across various knowledge domains (codebases, fiction, ArXiv papers, Science Papers), embedding models, retrieval strategies, and evaluation metrics. We’ve included a few examples of the questions and answers we used for each domain in [1]Appendix II[/1].
+46 The graphs below show the average performance across all knowledge domains with the top-performing embedding configuration (Gemini Text 004) and retrieving the top-20-chunks. We use 1 minus recall@20 as our evaluation metric, which measures the percentage of relevant documents that fail to be retrieved within the top 20 chunks. You can see the full results in the appendix - contextualizing improves performance in every embedding-source combination we evaluated.
+47 Performance improvements
+48 Our experiments showed that:
+49 [1]Contextual Embeddings reduced the top-20-chunk retrieval failure rate by 35%[/1] (5.7% → 3.7%).
+50 [1]Combining Contextual Embeddings and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 49%[/1] (5.7% → 2.9%).
+51 [1]Combining Contextual Embedding and Contextual BM25 reduce the top-20-chunk retrieval failure rate by 49%.[/1]
+52 Implementation considerations
+53 When implementing Contextual Retrieval, there are a few considerations to keep in mind:
+54 [1]Chunk boundaries:[/1] Consider how you split your documents into chunks. The choice of chunk size, chunk boundary, and chunk overlap can affect retrieval performance[2/].
+55 [1]Embedding model:[/1] Whereas Contextual Retrieval improves performance across all embedding models we tested, some models may benefit more than others. We found [2]Gemini[/2] and [3]Voyage[/3] embeddings to be particularly effective.
+56 [1]Custom contextualizer prompts:[/1] While the generic prompt we provided works well, you may be able to achieve even better results with prompts tailored to your specific domain or use case (for example, including a glossary of key terms that might only be defined in other documents in the knowledge base).
+57 [1]Number of chunks:[/1] Adding more chunks into the context window increases the chances that you include the relevant information. However, more information can be distracting for models so there's a limit to this. We tried delivering 5, 10, and 20 chunks, and found using 20 to be the most performant of these options (see appendix for comparisons) but it’s worth experimenting on your use case.
+58 [1]Always run evals: [/1]Response generation may be improved by passing it the contextualized chunk and distinguishing between what is context and what is the chunk.
+59 Further boosting performance with Reranking
+60 In a final step, we can combine Contextual Retrieval with another technique to give even more performance improvements. In traditional RAG, the AI system searches its knowledge base to find the potentially relevant information chunks. With large knowledge bases, this initial retrieval often returns a lot of chunks—sometimes hundreds—of varying relevance and importance.
+61 Reranking is a commonly used filtering technique to ensure that only the most relevant chunks are passed to the model. Reranking provides better responses and reduces cost and latency because the model is processing less information. The key steps are:
+62 Perform initial retrieval to get the top potentially relevant chunks (we used the top 150);
+63 Pass the top-N chunks, along with the user's query, through the reranking model;
+64 Using a reranking model, give each chunk a score based on its relevance and importance to the prompt, then select the top-K chunks (we used the top 20);
+65 Pass the top-K chunks into the model as context to generate the final result.
+66 [1]Combine Contextual Retrieva and Reranking to maximize retrieval accuracy.[/1]
+67 Performance improvements
+68 There are several reranking models on the market. We ran our tests with the [1]Cohere reranker[/1]. Voyage[2] also offers a reranker[/2], though we did not have time to test it. Our experiments showed that, across various domains, adding a reranking step further optimizes retrieval.
+69 Specifically, we found that Reranked Contextual Embedding and Contextual BM25 reduced the top-20-chunk retrieval failure rate by 67% (5.7% → 1.9%).
+70 [1]Reranked Contextual Embedding and Contextual BM25 reduces the top-20-chunk retrieval failure rate by 67%.[/1]
+71 Cost and latency considerations
+72 One important consideration with reranking is the impact on latency and cost, especially when reranking a large number of chunks. Because reranking adds an extra step at runtime, it inevitably adds a small amount of latency, even though the reranker scores all the chunks in parallel. There is an inherent trade-off between reranking more chunks for better performance vs. reranking fewer for lower latency and cost. We recommend experimenting with different settings on your specific use case to find the right balance.
+73 Conclusion
+74 We ran a large number of tests, comparing different combinations of all the techniques described above (embedding model, use of BM25, use of contextual retrieval, use of a reranker, and total # of top-K results retrieved), all across a variety of different dataset types. Here’s a summary of what we found:
+75 Embeddings+BM25 is better than embeddings on their own;
+76 Voyage and Gemini have the best embeddings of the ones we tested;
+77 Passing the top-20 chunks to the model is more effective than just the top-10 or top-5;
+78 Adding context to chunks improves retrieval accuracy a lot;
+79 Reranking is better than no reranking;
+80 [1]All these benefits stack[/1]: to maximize performance improvements, we can combine contextual embeddings (from Voyage or Gemini) with contextual BM25, plus a reranking step, and adding the 20 chunks to the prompt.
+81 We encourage all developers working with knowledge bases to use [1]our cookbook[/1] to experiment with these approaches to unlock new levels of performance.
+82 Appendix I
+83 Below is a breakdown of results across datasets, embedding providers, use of BM25 in addition to embeddings, use of contextual retrieval, and use of reranking for Retrievals @ 20.
+84 See [1]Appendix II[/1] for the breakdowns for Retrievals @ 10 and @ 5 as well as example questions and answers for each dataset.
+85 [1]1 minus recall @ 20 results across data sets and embedding providers.[/1]
+86 [1]Acknowledgments[/1]
+87 Research and writing by Daniel Ford. Thanks to Orowa Sikder, Gautam Mittal, and Kenneth for critical feedback, Samuel Flamini for implementing the cookbooks, Lauren Polansky for project coordination and Alex Albert, Susan Payne, Stuart Ritchie, and Brad Abrams for shaping this blog post.

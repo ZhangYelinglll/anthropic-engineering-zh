@@ -1,0 +1,170 @@
+0 Introducing advanced tool use on the Claude Developer Platform
+1 The future of AI agents is one where models work seamlessly across hundreds or thousands of tools. An IDE assistant that integrates git operations, file manipulation, package managers, testing frameworks, and deployment pipelines. An operations coordinator that connects Slack, GitHub, Google Drive, Jira, company databases, and dozens of MCP servers simultaneously.
+2 To [1]build effective agents[/1], they need to work with unlimited tool libraries without stuffing every definition into context upfront. Our blog article on using [2]code execution with MCP[/2] discussed how tool results and definitions can sometimes consume 50,000+ tokens before an agent reads a request. Agents should discover and load tools on-demand, keeping only what's relevant for the current task.
+3 Agents also need the ability to call tools from code. When using natural language tool calling, each invocation requires a full inference pass, and intermediate results pile up in context whether they're useful or not. Code is a natural fit for orchestration logic, such as loops, conditionals, and data transformations. Agents need the flexibility to choose between code execution and inference based on the task at hand.
+4 Agents also need to learn correct tool usage from examples, not just schema definitions. JSON schemas define what's structurally valid, but can't express usage patterns: when to include optional parameters, which combinations make sense, or what conventions your API expects.
+5 Today, we're releasing three features that make this possible:
+6 [1]Tool Search Tool, [/1]which allows Claude to use search tools to access thousands of tools without consuming its context window
+7 [1]Programmatic Tool Calling[/1], which allows Claude to invoke tools in a code execution environment reducing the impact on the model’s context window
+8 [1]Tool Use Examples[/1], which provides a universal standard for demonstrating how to effectively use a given tool
+9 In internal testing, we’ve found these features have helped us build things that wouldn’t have been possible with conventional tool use patterns. For example,[1] [2]Claude for Excel[/2] [/1]uses Programmatic Tool Calling to read and modify spreadsheets with thousands of rows without overloading the model’s context window.
+10 Based on our experience, we believe these features open up new possibilities for what you can build with Claude.
+11 Tool Search Tool
+12 The challenge
+13 MCP tool definitions provide important context, but as more servers connect, those tokens can add up. Consider a five-server setup:
+14 GitHub: 35 tools (~26K tokens)
+15 Slack: 11 tools (~21K tokens)
+16 Sentry: 5 tools (~3K tokens)
+17 Grafana: 5 tools (~3K tokens)
+18 Splunk: 2 tools (~2K tokens)
+19 That's 58 tools consuming approximately 55K tokens before the conversation even starts. Add more servers like Jira (which alone uses ~17K tokens) and you're quickly approaching 100K+ token overhead. At Anthropic, we've seen tool definitions consume 134K tokens before optimization.
+20 But token cost isn't the only issue. The most common failures are wrong tool selection and incorrect parameters, especially when tools have similar names like [1]notification-send-user[/1] vs. [2]notification-send-channel[/2].
+21 Our solution
+22 Instead of loading all tool definitions upfront, the Tool Search Tool discovers tools on-demand. Claude only sees the tools it actually needs for the current task.
+23 Tool Search Tool preserves 191,300 tokens of context compared to 122,800 with Claude’s traditional approach.
+24 Traditional approach:
+25 All tool definitions loaded upfront (~72K tokens for 50+ MCP tools)
+26 Conversation history and system prompt compete for remaining space
+27 Total context consumption: ~77K tokens before any work begins
+28 With the Tool Search Tool:
+29 Only the Tool Search Tool loaded upfront (~500 tokens)
+30 Tools discovered on-demand as needed (3-5 relevant tools, ~3K tokens)
+31 Total context consumption: ~8.7K tokens, preserving 95% of context window
+32 This represents an 85% reduction in token usage while maintaining access to your full tool library. Internal testing showed significant accuracy improvements on MCP evaluations when working with large tool libraries. Opus 4 improved from 49% to 74%, and Opus 4.5 improved from 79.5% to 88.1% with Tool Search Tool enabled.
+33 How the Tool Search Tool works
+34 The Tool Search Tool lets Claude dynamically discover tools instead of loading all definitions upfront. You provide all your tool definitions to the API, but mark tools with [1]defer_loading: true[/1] to make them discoverable on-demand. Deferred tools aren't loaded into Claude's context initially. Claude only sees the Tool Search Tool itself plus any tools with [2]defer_loading: false[/2] (your most critical, frequently-used tools).
+35 When Claude needs specific capabilities, it searches for relevant tools. The Tool Search Tool returns references to matching tools, which get expanded into full definitions in Claude's context.
+36 For example, if Claude needs to interact with GitHub, it searches for "github," and only [1]github.createPullRequest[/1] and [2]github.listIssues[/2] get loaded—not your other 50+ tools from Slack, Jira, and Google Drive.
+37 This way, Claude has access to your full tool library while only paying the token cost for tools it actually needs.
+38 [1]Prompt caching note: [/1]Tool Search Tool doesn't break prompt caching because deferred tools are excluded from the initial prompt entirely. They're only added to context after Claude searches for them, so your system prompt and core tool definitions remain cacheable.
+39 [1]Implementation:[/1]
+40 For MCP servers, you can defer loading entire servers while keeping specific high-use tools loaded:
+41 The Claude Developer Platform provides regex-based and BM25-based search tools out of the box, but you can also implement custom search tools using embeddings or other strategies.
+42 When to use the Tool Search Tool
+43 Like any architectural decision, enabling the Tool Search Tool involves trade-offs. The feature adds a search step before tool invocation, so it delivers the best ROI when the context savings and accuracy improvements outweigh additional latency.
+44 [1]Use it when:[/1]
+45 Tool definitions consuming >10K tokens
+46 Experiencing tool selection accuracy issues
+47 Building MCP-powered systems with multiple servers
+48 10+ tools available
+49 [1]Less beneficial when:[/1]
+50 Small tool library (<10 tools)
+51 All tools used frequently in every session
+52 Tool definitions are compact
+53 Programmatic Tool Calling
+54 The challenge
+55 Traditional tool calling creates two fundamental problems as workflows become more complex:
+56 [1]Context pollution from intermediate results[/1]: When Claude analyzes a 10MB log file for error patterns, the entire file enters its context window, even though Claude only needs a summary of error frequencies. When fetching customer data across multiple tables, every record accumulates in context regardless of relevance. These intermediate results consume massive token budgets and can push important information out of the context window entirely.
+57 [1]Inference overhead and manual synthesis[/1]: Each tool call requires a full model inference pass. After receiving results, Claude must "eyeball" the data to extract relevant information, reason about how pieces fit together, and decide what to do next—all through natural language processing. A five tool workflow means five inference passes plus Claude parsing each result, comparing values, and synthesizing conclusions. This is both slow and error-prone.
+58 Our solution
+59 Programmatic Tool Calling enables Claude to orchestrate tools through code rather than through individual API round-trips. Instead of Claude requesting tools one at a time with each result being returned to its context, Claude writes code that calls multiple tools, processes their outputs, and controls what information actually enters its context window.
+60 Claude excels at writing code and by letting it express orchestration logic in Python rather than through natural language tool invocations, you get more reliable, precise control flow. Loops, conditionals, data transformations, and error handling are all explicit in code rather than implicit in Claude's reasoning.
+61 Example: Budget compliance check
+62 Consider a common business task: "Which team members exceeded their Q3 travel budget?"
+63 You have three tools available:
+64 [1]get_team_members(department)[/1] - Returns team member list with IDs and levels
+65 [1]get_expenses(user_id, quarter)[/1] - Returns expense line items for a user
+66 [1]get_budget_by_level(level)[/1] - Returns budget limits for an employee level
+67 [1]Traditional approach[/1]:
+68 Fetch team members → 20 people
+69 For each person, fetch their Q3 expenses → 20 tool calls, each returning 50-100 line items (flights, hotels, meals, receipts)
+70 Fetch budget limits by employee level
+71 All of this enters Claude's context: 2,000+ expense line items (50 KB+)
+72 Claude manually sums each person's expenses, looks up their budget, compares expenses against budget limits
+73 More round-trips to the model, significant context consumption
+74 [1]With Programmatic Tool Calling[/1]:
+75 Instead of each tool result returning to Claude, Claude writes a Python script that orchestrates the entire workflow. The script runs in the Code Execution tool (a sandboxed environment), pausing when it needs results from your tools. When you return tool results via the API, they're processed by the script rather than consumed by the model. The script continues executing, and Claude only sees the final output.
+76 Programmatic Tool Calling enables Claude to orchestrate tools through code rather than through individual API round-trips, allowing for parallel tool execution.
+77 Here's what Claude's orchestration code looks like for the budget compliance task:
+78 Claude's context receives only the final result: the two to three people who exceeded their budget. The 2,000+ line items, the intermediate sums, and the budget lookups do not affect Claude’s context, reducing consumption from 200KB of raw expense data to just 1KB of results.
+79 The efficiency gains are substantial:
+80 [1]Token savings[/1]: By keeping intermediate results out of Claude's context, PTC dramatically reduces token consumption. Average usage dropped from 43,588 to 27,297 tokens, a 37% reduction on complex research tasks.
+81 [1]Reduced latency[/1]: Each API round-trip requires model inference (hundreds of milliseconds to seconds). When Claude orchestrates 20+ tool calls in a single code block, you eliminate 19+ inference passes. The API handles tool execution without returning to the model each time.
+82 [1]Improved accuracy[/1]: By writing explicit orchestration logic, Claude makes fewer errors than when juggling multiple tool results in natural language. Internal knowledge retrieval improved from 25.6% to 28.5%; [2]GIA benchmarks[/2] from 46.5% to 51.2%.
+83 Production workflows involve messy data, conditional logic, and operations that need to scale. Programmatic Tool Calling lets Claude handle that complexity programmatically while keeping its focus on actionable results rather than raw data processing.
+84 How Programmatic Tool Calling works
+85 1. Mark tools as callable from code
+86 Add code_execution to tools, and set allowed_callers to opt-in tools for programmatic execution:
+87 The API converts these tool definitions into Python functions that Claude can call.
+88 2. Claude writes orchestration code
+89 Instead of requesting tools one at a time, Claude generates Python code:
+90 3. Tools execute without hitting Claude's context
+91 When the code calls get_expenses(), you receive a tool request with a caller field:
+92 You provide the result, which is processed in the Code Execution environment rather than Claude's context. This request-response cycle repeats for each tool call in the code.
+93 4. Only final output enters context
+94 When the code finishes running, only the results of the code are returned to Claude:
+95 This is all Claude sees, not the 2000+ expense line items processed along the way.
+96 When to use Programmatic Tool Calling
+97 Programmatic Tool Calling adds a code execution step to your workflow. This extra overhead pays off when the token savings, latency improvements, and accuracy gains are substantial.
+98 [1]Most beneficial when:[/1]
+99 Processing large datasets where you only need aggregates or summaries
+100 Running multi-step workflows with three or more dependent tool calls
+101 Filtering, sorting, or transforming tool results before Claude sees them
+102 Handling tasks where intermediate data shouldn't influence Claude's reasoning
+103 Running parallel operations across many items (checking 50 endpoints, for example)
+104 [1]Less beneficial when:[/1]
+105 Making simple single-tool invocations
+106 Working on tasks where Claude should see and reason about all intermediate results
+107 Running quick lookups with small responses
+108 Tool Use Examples
+109 The challenge
+110 JSON Schema excels at defining structure–types, required fields, allowed enums–but it can't express usage patterns: when to include optional parameters, which combinations make sense, or what conventions your API expects.
+111 Consider a support ticket API:
+112 The schema defines what's valid, but leaves critical questions unanswered:
+113 [1]Format ambiguity: [/1]Should [2]due_date[/2] use "2024-11-06", "Nov 6, 2024", or "2024-11-06T00:00:00Z"?
+114 [1]ID conventions: [/1]Is [2]reporter.id[/2] a UUID, "USR-12345", or just "12345"?
+115 [1]Nested structure usage: [/1]When should Claude populate [2]reporter.contact[/2]?
+116 [1]Parameter correlations: [/1]How do [2]escalation.level[/2] and [3]escalation.sla_hours[/3] relate to priority?
+117 These ambiguities can lead to malformed tool calls and inconsistent parameter usage.
+118 Our solution
+119 Tool Use Examples let you provide sample tool calls directly in your tool definitions. Instead of relying on schema alone, you show Claude concrete usage patterns:
+120 From these three examples, Claude learns:
+121 [1]Format conventions[/1]: Dates use YYYY-MM-DD, user IDs follow USR-XXXXX, labels use kebab-case
+122 [1]Nested structure patterns[/1]: How to construct the reporter object with its nested contact object
+123 [1]Optional parameter correlations[/1]: Critical bugs have full contact info + escalation with tight SLAs; feature requests have reporter but no contact/escalation; internal tasks have title only
+124 In our own internal testing, tool use examples improved accuracy from 72% to 90% on complex parameter handling.
+125 When to use Tool Use Examples
+126 Tool Use Examples add tokens to your tool definitions, so they’re most valuable when accuracy improvements outweigh the additional cost.
+127 [1]Most beneficial when:[/1]
+128 Complex nested structures where valid JSON doesn't imply correct usage
+129 Tools with many optional parameters and inclusion patterns matter
+130 APIs with domain-specific conventions not captured in schemas
+131 Similar tools where examples clarify which one to use (e.g., [1]create_ticket[/1] vs [2]create_incident[/2])
+132 [1]Less beneficial when:[/1]
+133 Simple single-parameter tools with obvious usage
+134 Standard formats like URLs or emails that Claude already understands
+135 Validation concerns better handled by JSON Schema constraints
+136 Best practices
+137 Building agents that take real-world actions means handling scale, complexity, and precision simultaneously. These three features work together to solve different bottlenecks in tool use workflows. Here's how to combine them effectively.
+138 Layer features strategically
+139 Not every agent needs to use all three features for a given task. Start with your biggest bottleneck:
+140 Context bloat from tool definitions → Tool Search Tool
+141 Large intermediate results polluting context → Programmatic Tool Calling
+142 Parameter errors and malformed calls → Tool Use Examples
+143 This focused approach lets you address the specific constraint limiting your agent's performance, rather than adding complexity upfront.
+144 Then layer additional features as needed. They're complementary: Tool Search Tool ensures the right tools are found, Programmatic Tool Calling ensures efficient execution, and Tool Use Examples ensure correct invocation.
+145 Set up Tool Search Tool for better discovery
+146 Tool search matches against names and descriptions, so clear, descriptive definitions improve discovery accuracy.
+147 Add system prompt guidance so Claude knows what's available:
+148 Keep your three to five most-used tools always loaded, defer the rest. This balances immediate access for common operations with on-demand discovery for everything else.
+149 Set up Programmatic Tool Calling for correct execution
+150 Since Claude writes code to parse tool outputs, document return formats clearly. This helps Claude write correct parsing logic:
+151 See below for opt-in tools that benefit from programmatic orchestration:
+152 Tools that can run in parallel (independent operations)
+153 Operations safe to retry (idempotent)
+154 Set up Tool Use Examples for parameter accuracy
+155 Craft examples for behavioral clarity:
+156 Use realistic data (real city names, plausible prices, not "string" or "value")
+157 Show variety with minimal, partial, and full specification patterns
+158 Keep it concise: 1-5 examples per tool
+159 Focus on ambiguity (only add examples where correct usage isn't obvious from schema)
+160 Getting started
+161 These features are available in beta. To enable them, add the beta header and include the tools you need:
+162 For detailed API documentation and SDK examples, see our:
+163 [1][2]D[/2]ocumentation[/1] and [3]cookbook[/3] for Tool Search Tool
+164 [1]Documentation[/1] and [2]cookbook[/2] for Programmatic Tool Calling
+165 [1]Documentation[/1] for Tool Use Examples
+166 These features move tool use from simple function calling toward intelligent orchestration. As agents tackle more complex workflows spanning dozens of tools and large datasets, dynamic discovery, efficient execution, and reliable invocation become foundational.
+167 We're excited to see what you build.
+168 [1]Acknowledgments[/1]
+169 Written by Bin Wu, with contributions from Adam Jones, Artur Renault, Henry Tay, Jake Noble, Noah Picard, Sam Jiang, and the Claude Developer Platform team. This work builds on foundational research by Chris Gorgolewski, Daniel Jiang, Jeremy Fox and Mike Lambert. We also drew inspiration from across the AI ecosystem, including [1]Joel Pobar's LLMVM[/1], [2]Cloudflare's Code Mode[/2] and [3]Code Execution as MCP[/3]. Special thanks to Andy Schumeister, Hamish Kerr, Keir Bradwell, Matt Bleifer and Molly Vorwerck for their support.[4/]

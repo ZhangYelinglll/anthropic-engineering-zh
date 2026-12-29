@@ -1,0 +1,50 @@
+# 维护译文与新增文章
+
+[返回项目首页](../README.md) · [GitHub 操作指南](github.md)
+
+## 修改现有译文
+
+以[上下文检索](../content/contextual-retrieval/)为例。打开文章目录中的 `en.txt` 和 `zh.txt`，按行号对照修改中文。编号从 0 开始，第 0 行是标题。保留每行的编号、标签编号、成对嵌套和自闭合标记。标记记录原网页中的链接、强调、换行和脚注等内容。
+
+```text
+1 See [1]the documentation[/1].
+1 请参阅[1]文档[/1]。
+```
+
+在仓库根目录执行以下命令。重新构建会更新全部页面的导航、目录和搜索结果，并替换旧的 `dist/`。请把需要保留的修改放在源文件中。
+
+```bash
+python scripts/build.py --zip
+python scripts/check.py --static
+```
+
+## 新增一篇 Anthropic 工程文章
+
+选择原文地址末尾的英文短名作为 `slug`，使用小写字母、数字和短横线。以下以 `example-article` 为示例，实际操作时替换成原文短名。
+
+1. 创建 `content/example-article/`，把有权使用的英文 HTML 放在 `en.html`，配图放入该目录的 `images/`。参考[已有文章](../content/contextual-retrieval/en.html)整理网页，保留原文的 canonical 地址、标题、目录锚点和正文，移除第三方跟踪脚本，把图片的 `src` 和 `srcset` 都改为 `assets/images/example-article/文件名`，共享脚本和样式使用 `assets/` 相对路径。构建脚本会把文件复制到这些位置。
+2. 在 [catalog.json](../content/catalog.json) 数组末尾追加一项，例如 `{"slug":"example-article","layout":"research","date":"Jan 9, 2026"}`，填写实际发布日期。文章列表和“下一篇”的顺序由该数组决定。第一项的对照页生成 `index.html`，建议保留现有第一项以维持链接稳定。
+3. 在根目录运行以下命令，提取英文段落并创建中文翻译草稿。只对新文章执行，避免覆盖已有译文。
+
+```bash
+python scripts/source.py example-article > content/example-article/en.txt
+cp content/example-article/en.txt content/example-article/zh.txt
+```
+
+4. 翻译 `zh.txt`，保留原有行号和标签，在 [README](../README.md) 的文章表格里添加译文和原站链接。
+5. 构建并运行检查，打开 `dist/example-article.dual.html` 核对中英段落、表格、代码和图片。新增文章无需改动既有文件的编号。
+
+目前支持三类页面。Anthropic 工程文章沿用 `research`，Claude 资源文章用 `claude`，Claude Code 最佳实践用 `docs`。最后一种另有 `zh.html` 模板，官方双语页面的标记各自独立，由 `scripts/docs_page.py` 配对。生成器读取已经整理好的本地 HTML。它不负责抓取和翻译新文章。遇到新组件或原站改版时，需核对 `scripts/source.py` 的选择器和 `scripts/render.py` 的正文处理逻辑。
+
+## 运行完整检查
+
+安装浏览器测试依赖后，可以离线检查正文配对、代码块、图片、链接、目录、切换语言和四种屏宽下的排版。
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+python scripts/build.py
+python scripts/check.py
+```
+
+如果英文原网页有变化，可先把提取结果重定向到临时文件，检查增删的段落，随后同步维护 `en.txt` 和 `zh.txt`。构建时会检查原网页与英文段落的一致性。

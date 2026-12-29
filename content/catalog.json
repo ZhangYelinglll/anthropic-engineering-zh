@@ -1,0 +1,77 @@
+[
+  {
+    "slug": "building-effective-agents",
+    "layout": "research",
+    "date": "Dec 19, 2024"
+  },
+  {
+    "slug": "building-agents-with-the-claude-agent-sdk",
+    "layout": "claude",
+    "date": "Sep 29, 2025"
+  },
+  {
+    "slug": "advanced-tool-use",
+    "layout": "research",
+    "date": "Nov 24, 2025"
+  },
+  {
+    "slug": "writing-tools-for-agents",
+    "layout": "research",
+    "date": "Sep 11, 2025"
+  },
+  {
+    "slug": "claude-think-tool",
+    "layout": "research",
+    "date": "Mar 20, 2025"
+  },
+  {
+    "slug": "equipping-agents-for-the-real-world-with-agent-skills",
+    "layout": "research",
+    "date": "Oct 16, 2025"
+  },
+  {
+    "slug": "effective-context-engineering-for-ai-agents",
+    "layout": "research",
+    "date": "Sep 29, 2025"
+  },
+  {
+    "slug": "contextual-retrieval",
+    "layout": "research",
+    "date": "Sep 19, 2024"
+  },
+  {
+    "slug": "effective-harnesses-for-long-running-agents",
+    "layout": "research",
+    "date": "Nov 26, 2025"
+  },
+  {
+    "slug": "multi-agent-research-system",
+    "layout": "research",
+    "date": "Jun 13, 2025"
+  },
+  {
+    "slug": "code-execution-with-mcp",
+    "layout": "research",
+    "date": "Nov 4, 2025"
+  },
+  {
+    "slug": "demystifying-evals-for-ai-agents",
+    "layout": "research",
+    "date": "Jan 9, 2026"
+  },
+  {
+    "slug": "claude-code-sandboxing",
+    "layout": "research",
+    "date": "Oct 20, 2025"
+  },
+  {
+    "slug": "best-practices",
+    "layout": "docs",
+    "date": "Claude Code Docs"
+  },
+  {
+    "slug": "a-postmortem-of-three-recent-issues",
+    "layout": "research",
+    "date": "Sep 17, 2025"
+  }
+]

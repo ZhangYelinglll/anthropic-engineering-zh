@@ -1,0 +1,17 @@
+# Rebuildable website and offline packages
+/dist/
+/release/
+*.zip
+/.build-*/
+
+# Developer-specific files
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.*
