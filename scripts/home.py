@@ -9,7 +9,15 @@ from string import Template
 from render import marker, render_name, rows
 from source import PROJECT, articles, sources
 
-TOPICS = ["智能体开发", "上下文工程", "工具与 MCP", "Claude Code", "评估与可靠性"]
+TOPICS = [
+    "智能体开发",
+    "上下文工程",
+    "工具与 MCP",
+    "Claude Code",
+    "评估与可靠性",
+    "基础设施",
+    "安全与隐私",
+]
 
 
 def date_labels(entry):

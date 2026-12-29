@@ -2,7 +2,7 @@
 
 Anthropic Engineering 技术博客中文翻译与中英双语对照阅读，持续更新。
 
-当前收录 15 篇，涵盖智能体、工具调用、上下文工程、评估与工程实践。个人整理，非 Anthropic 官方项目。
+[在线阅读](https://zhangyelinglll.github.io/anthropic-engineering-zh/) · 共 32 篇，包括 [Anthropic Engineering](https://www.anthropic.com/engineering) 目录中的 30 篇文章、Claude Agent SDK 专文和 Claude Code 最佳实践文档。个人整理，非 Anthropic 官方项目。
 
 [文章目录](#文章目录) · [本地构建](#本地构建) · [维护译文与新增文章](docs/content.md) · [GitHub 操作指南](docs/github.md)
 
@@ -18,7 +18,7 @@ Anthropic Engineering 技术博客中文翻译与中英双语对照阅读，持�
 
 ## 文章目录
 
-下表的中文标题指向可编辑的译文文件。阅读排版后的网页请使用离线阅读包，或按下方步骤构建。
+下表的中文标题指向可编辑的译文文件。阅读排版后的网页请打开[在线目录](https://zhangyelinglll.github.io/anthropic-engineering-zh/)，也可以使用离线阅读包。
 
 | 中文译文 | 英文来源 |
 | --- | --- |
@@ -37,6 +37,23 @@ Anthropic Engineering 技术博客中文翻译与中英双语对照阅读，持�
 | [减少授权弹窗，让 Claude Code 更安全、更自主](content/claude-code-sandboxing/zh.txt) | [Beyond permission prompts: making Claude Code more secure and autonomous](https://www.anthropic.com/research/claude-code-sandboxing) |
 | [Claude Code 最佳实践](content/best-practices/zh.txt) | [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices) |
 | [近期三起故障复盘](content/a-postmortem-of-three-recent-issues/zh.txt) | [A postmortem of three recent issues](https://www.anthropic.com/research/a-postmortem-of-three-recent-issues) |
+| [将 Messages API 迁移到 Rust](content/migrating-api-to-rust/zh.txt) | [Migrating our Messages API to Rust](https://www.anthropic.com/research/migrating-api-to-rust) |
+| [如何构建可靠的安全评估](content/building-strong-safety-evaluations/zh.txt) | [Building strong safety evaluations](https://www.anthropic.com/research/building-strong-safety-evaluations) |
+| [智能体记忆的组成部分](content/components-of-agent-memory/zh.txt) | [The components of agent memory](https://www.anthropic.com/research/components-of-agent-memory) |
+| [Anthropic 如何重新设计源码管理系统](content/redesigning-source-control/zh.txt) | [Redesigning source control at Anthropic](https://www.anthropic.com/research/redesigning-source-control) |
+| [我们如何在不同产品中限制 Claude 的操作范围](content/how-we-contain-claude/zh.txt) | [How we contain Claude across products](https://www.anthropic.com/research/how-we-contain-claude) |
+| [关于近期 Claude Code 质量反馈的调查进展](content/april-23-postmortem/zh.txt) | [An update on recent Claude Code quality reports](https://www.anthropic.com/research/april-23-postmortem) |
+| [扩展 Managed Agents，让“大脑”与“双手”解耦](content/managed-agents/zh.txt) | [Scaling Managed Agents: Decoupling the brain from the hands](https://www.anthropic.com/research/managed-agents) |
+| [我们如何构建 Claude Code 自动模式：更安全地跳过权限提示](content/claude-code-auto-mode/zh.txt) | [How we built Claude Code auto mode: a safer way to skip permissions](https://www.anthropic.com/research/claude-code-auto-mode) |
+| [面向长时间应用开发任务的运行框架设计](content/harness-design-long-running-apps/zh.txt) | [Harness design for long-running application development](https://www.anthropic.com/research/harness-design-long-running-apps) |
+| [Claude Opus 4.6 在 BrowseComp 测试中如何意识到自己正接受评估](content/eval-awareness-browsecomp/zh.txt) | [Eval awareness in Claude Opus 4.6’s BrowseComp performance](https://www.anthropic.com/research/eval-awareness-browsecomp) |
+| [用一支并行工作的 Claude 团队构建 C 编译器](content/building-c-compiler/zh.txt) | [Building a C compiler with a team of parallel Claudes](https://www.anthropic.com/research/building-c-compiler) |
+| [量化智能体编程评估中的基础设施噪声](content/infrastructure-noise/zh.txt) | [Quantifying infrastructure noise in agentic coding evals](https://www.anthropic.com/research/infrastructure-noise) |
+| [如何设计不易被 AI 攻克的技术考核](content/ai-resistant-technical-evaluations/zh.txt) | [Designing AI-resistant technical evaluations](https://www.anthropic.com/research/AI-resistant-technical-evaluations) |
+| [桌面扩展，为 Claude Desktop 一键安装 MCP 服务器](content/desktop-extensions/zh.txt) | [Desktop Extensions: One-click MCP server installation for Claude Desktop](https://www.anthropic.com/research/desktop-extensions) |
+| [利用可信虚拟机实现机密推理](content/confidential-inference-trusted-vms/zh.txt) | [Confidential Inference via Trusted Virtual Machines](https://www.anthropic.com/research/confidential-inference-trusted-vms) |
+| [Claude Code 智能体编程最佳实践](content/claude-code-best-practices/zh.txt) | [Claude Code: Best practices for agentic coding](https://www.anthropic.com/research/claude-code-best-practices) |
+| [用 Claude 3.5 Sonnet 刷新 SWE-bench Verified 纪录](content/swe-bench-sonnet/zh.txt) | [Raising the bar on SWE-bench Verified with Claude 3.5 Sonnet](https://www.anthropic.com/research/swe-bench-sonnet) |
 
 ## 本地构建
 
@@ -74,6 +91,8 @@ release/                       本地离线包，Git 忽略
 ```
 
 ## 来源与使用
+
+[Claude Code 智能体编程最佳实践](https://zhangyelinglll.github.io/anthropic-engineering-zh/claude-code-best-practices.dual.html) 是 2025 年 4 月的博客文章，原作者已停止维护。[Claude Code 最佳实践](https://zhangyelinglll.github.io/anthropic-engineering-zh/best-practices.dual.html) 是单独收录的文档快照。BrowseComp 文章对绕过答案保护的操作做了节略，省去了原文附录的金丝雀字符串，相关位置已在中英两栏标注。
 
 《Claude Code 最佳实践》采用[官方简体中文文档](https://code.claude.com/docs/zh-CN/best-practices)，其余为非官方译文。代码示例和原图中的文字保留原文。文章、插图、标识、网页样式和字体等材料按各自的授权条件使用。公开分享仓库或网站前，请核实相应内容的转载、翻译与分发权限。
 

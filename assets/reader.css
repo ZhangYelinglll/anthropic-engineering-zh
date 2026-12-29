@@ -287,7 +287,7 @@ footer nav { display:flex; flex-wrap:wrap; gap:12px 20px }
 /* Keep bilingual prose tables readable at half-page width. */
 .prose-table { margin-block: 42px; font:14px/1.5 var(--sans) }
 .prose-table .table-heading { font-size:18px }
-.table-row > * { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line) }
+.table-row > * { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); border-bottom:1px solid var(--line) }
 .table-row > * > [role] { padding:12px 8px; min-width:0 }
 .table-row [role=columnheader] { font-weight:600; background:var(--soft); border-top:1px solid var(--line) }
 .table-row :is(ul,ol) { padding-inline-start:1.2em }
@@ -310,3 +310,19 @@ footer nav { display:flex; flex-wrap:wrap; gap:12px 20px }
 @media screen and (min-height:450px) {
   .prose-table .table-header { position:sticky; top:var(--bar); background:var(--bg); z-index:2 }
 }
+
+.quotation { margin:1.6em 0; color:var(--muted) }
+.quotation > * { padding-inline-start:1em; border-inline-start:3px solid var(--line) }
+.clip video { display:block; width:100%; max-width:864px; margin:auto; aspect-ratio:16/9; background:#171715; border-radius:4px }
+.gallery { margin:42px 0 }
+.gallery [role=tablist] { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-bottom:16px }
+.gallery [role=tab] { font:13px/1.45 var(--sans); padding:7px 12px; border:1px solid var(--line); border-radius:8px }
+.gallery [role=tab] span { display:block }
+.gallery [aria-selected=true] { color:var(--bg); background-color:var(--ink) }
+.gallery [role=tabpanel] figure { margin-block:0 }
+[data-view=zh] .gallery [role=tab] .en, [data-view=en] .gallery [role=tab] .zh { display:none }
+.table-wrap td p, .table-wrap th p { margin:0 }
+.table-wrap td p + p { margin-top:.4em }
+.table-wrap.wide-labels table { min-width:33rem; table-layout:fixed }
+.table-wrap.wide-labels :is(th,td) { text-align:left; white-space:normal; vertical-align:top }
+.gallery button[aria-selected=true] .en { color:inherit }

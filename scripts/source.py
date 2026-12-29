@@ -44,7 +44,9 @@ def parse(i):
         areas.extend([s.article.header.p])
     boxes = [body] + s.select("article .EaEYjq_Footnotes, article .UxquqW_Section")
     for box in boxes:
-        for e in box.select("h2,h3,h4,p,li,figcaption"):
+        for e in box.select("h2,h3,h4,p,li,figcaption,blockquote,button[role=tab]"):
+            if e.name == "blockquote" and e.p:
+                continue
             if e.name == "li" and e.select_one("p,h2,h3"):
                 continue
             if e.name == "figcaption":

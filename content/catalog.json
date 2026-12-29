@@ -116,7 +116,8 @@
     "layout": "research",
     "date": "Oct 20, 2025",
     "topics": [
-      "Claude Code"
+      "Claude Code",
+      "安全与隐私"
     ]
   },
   {
@@ -133,7 +134,157 @@
     "layout": "research",
     "date": "Sep 17, 2025",
     "topics": [
+      "评估与可靠性",
+      "基础设施"
+    ]
+  },
+  {
+    "slug": "migrating-api-to-rust",
+    "layout": "research",
+    "date": "Nov 25, 2026",
+    "topics": [
+      "基础设施"
+    ]
+  },
+  {
+    "slug": "building-strong-safety-evaluations",
+    "layout": "research",
+    "date": "Nov 13, 2026",
+    "topics": [
+      "评估与可靠性",
+      "安全与隐私"
+    ]
+  },
+  {
+    "slug": "components-of-agent-memory",
+    "layout": "research",
+    "date": "Nov 6, 2026",
+    "topics": [
+      "上下文工程",
+      "智能体开发"
+    ]
+  },
+  {
+    "slug": "redesigning-source-control",
+    "layout": "research",
+    "date": "Oct 13, 2026",
+    "topics": [
+      "基础设施"
+    ]
+  },
+  {
+    "slug": "how-we-contain-claude",
+    "layout": "research",
+    "date": "May 25, 2026",
+    "topics": [
+      "安全与隐私",
+      "智能体开发"
+    ]
+  },
+  {
+    "slug": "april-23-postmortem",
+    "layout": "research",
+    "date": "Apr 23, 2026",
+    "topics": [
+      "Claude Code",
       "评估与可靠性"
+    ]
+  },
+  {
+    "slug": "managed-agents",
+    "layout": "research",
+    "date": "Apr 8, 2026",
+    "topics": [
+      "智能体开发",
+      "基础设施"
+    ]
+  },
+  {
+    "slug": "claude-code-auto-mode",
+    "layout": "research",
+    "date": "Mar 25, 2026",
+    "topics": [
+      "Claude Code",
+      "安全与隐私"
+    ]
+  },
+  {
+    "slug": "harness-design-long-running-apps",
+    "layout": "research",
+    "date": "Mar 24, 2026",
+    "topics": [
+      "智能体开发",
+      "Claude Code"
+    ]
+  },
+  {
+    "slug": "eval-awareness-browsecomp",
+    "layout": "research",
+    "date": "Mar 6, 2026",
+    "topics": [
+      "评估与可靠性",
+      "智能体开发"
+    ]
+  },
+  {
+    "slug": "building-c-compiler",
+    "layout": "research",
+    "date": "Feb 5, 2026",
+    "topics": [
+      "智能体开发",
+      "Claude Code"
+    ]
+  },
+  {
+    "slug": "infrastructure-noise",
+    "layout": "research",
+    "date": "Feb 5, 2026",
+    "topics": [
+      "评估与可靠性",
+      "基础设施"
+    ]
+  },
+  {
+    "slug": "ai-resistant-technical-evaluations",
+    "layout": "research",
+    "date": "Jan 21, 2026",
+    "topics": [
+      "评估与可靠性"
+    ]
+  },
+  {
+    "slug": "desktop-extensions",
+    "layout": "research",
+    "date": "Jun 26, 2025",
+    "topics": [
+      "工具与 MCP"
+    ]
+  },
+  {
+    "slug": "confidential-inference-trusted-vms",
+    "layout": "research",
+    "date": "Jun 18, 2025",
+    "topics": [
+      "安全与隐私",
+      "基础设施"
+    ]
+  },
+  {
+    "slug": "claude-code-best-practices",
+    "layout": "research",
+    "date": "Apr 18, 2025",
+    "topics": [
+      "Claude Code",
+      "智能体开发"
+    ]
+  },
+  {
+    "slug": "swe-bench-sonnet",
+    "layout": "research",
+    "date": "Jan 6, 2025",
+    "topics": [
+      "评估与可靠性",
+      "智能体开发"
     ]
   }
 ]

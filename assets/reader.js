@@ -95,12 +95,13 @@
 
   document.querySelector('.video button')?.addEventListener('click', event => {
     const frame = document.createElement('iframe');
-    frame.title = 'Advanced tool use';
+    const videoId = event.currentTarget.dataset.youtube;
+    frame.title = document.title;
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    frame.src = 'https://www.youtube-nocookie.com/embed/2MJDdzSXL74?autoplay=1';
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1';
     const link = document.createElement('a');
     link.textContent = '在 YouTube 上观看 ↗';
-    link.href = 'https://www.youtube.com/watch?v=2MJDdzSXL74';
+    link.href = 'https://www.youtube.com/watch?v=' + videoId;
     link.target = '_blank';
     link.rel = 'noopener';
     event.currentTarget.parentElement.replaceChildren(frame, link);

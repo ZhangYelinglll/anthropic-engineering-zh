@@ -1,0 +1,111 @@
+0 [1]Desktop Extensions: [/1][2]One-click MCP server installation for Claude Desktop[/2]
+1 File extension update
+2 Claude Desktop Extensions now use the .mcpb (MCP Bundle) file extension instead of .dxt. Existing .dxt extensions will continue to work, but we recommend developers use .mcpb for new extensions going forward. All functionality remains the same - this is purely a naming convention update.
+3 When we released the Model Context Protocol (MCP) last year, we saw developers build amazing local servers that gave Claude access to everything from file systems to databases. But we kept hearing the same feedback: installation was too complex. Users needed developer tools, had to manually edit configuration files, and often got stuck on dependency issues.
+4 Today, we're introducing Desktop Extensions—a new packaging format that makes installing MCP servers as simple as clicking a button.
+5 Addressing the MCP installation problem
+6 Local MCP servers unlock powerful capabilities for Claude Desktop users. They can interact with local applications, access private data, and integrate with development tools—all while keeping data on the user's machine. However, the current installation process creates significant barriers:
+7 [1]Developer tools required[/1]: Users need Node.js, Python, or other runtimes installed
+8 [1]Manual configuration[/1]: Each server requires editing JSON configuration files
+9 [1]Dependency management[/1]: Users must resolve package conflicts and version mismatches
+10 [1]No discovery mechanism[/1]: Finding useful MCP servers requires searching GitHub
+11 [1]Update complexity[/1]: Keeping servers current means manual reinstallation
+12 These friction points meant that MCP servers, despite their power, remained largely inaccessible to non-technical users.
+13 Introducing Desktop Extensions
+14 Desktop Extensions ([1].mcpb[/1] files) solve these problems by bundling an entire MCP server—including all dependencies—into a single installable package. Here's what changes for users:
+15 [1]Before:[/1]
+16 [1]After:[/1]
+17 Download a [1].mcpb[/1] file
+18 Double-click to open with Claude Desktop
+19 Click "Install"
+20 That's it. No terminal, no configuration files, no dependency conflicts.
+21 Architecture overview
+22 A Desktop Extension is a zip archive containing the local MCP server as well as a [1]manifest.json[/1], which describes everything Claude Desktop and other apps supporting desktop extensions need to know.
+23 The only required file in a Desktop Extension is a manifest.json. Claude Desktop handles all the complexity:
+24 [1]Built-in runtime[/1]: We ship Node.js with Claude Desktop, eliminating external dependencies
+25 [1]Automatic updates[/1]: Extensions update automatically when new versions are available
+26 [1]Secure secrets[/1]: Sensitive configuration like API keys are stored in the OS keychain
+27 The manifest contains human-readable information (like the name, description, or author), a declaration of features (tools, prompts), user configuration, and runtime requirements. Most fields are optional, so the minimal version is quite short, although in practice, we expect all three supported extension types (Node.js, Python, and classic binaries/executables) to include files:
+28 There are a number of convenience options [1]available in the manifest spec[/1] that aim to make the installation and configuration of local MCP servers easier. The server configuration object can be defined in a way that makes room both for user-defined configuration in the form of template literals as well as platform-specific overrides. Extension developers can define, in detail, what kind of configuration they want to collect from users.
+29 Let’s take a look at a concrete example of how the manifest aids with configuration. In the manifest below, the developer declares that the user needs to supply an [1]api_key[/1]. Claude will not enable the extension until the user has supplied that value, keep it automatically in the operating system’s secret vault, and transparently replace the [2]${user_config.api_key}[/2] with the user-supplied value when launching the server. Similarly, [3]${__dirname}[/3] will be replaced with the full path to the extension’s unpacked directory.
+30 A full [1]manifest.json[/1] with most of the optional fields might look like this:
+31 To see an extension and manifest, please refer [1]to the examples in the MCPB repository[/1].
+32 The full specification for all required and optional fields in the [1]manifest.json[/1] can be found as part of our [2]open-source toolchain[/2].
+33 Building your first extension
+34 Let's walk through packaging an existing MCP server as a Desktop Extension. We'll use a simple file system server as an example.
+35 Step 1: Create the manifest
+36 First, initialize a manifest for your server:
+37 This interactive tool asks about your server and generates a complete manifest.json. If you want to speed-run your way to the most basic manifest.json, you can run the command with a --yes parameter.
+38 Step 2: Handle user configuration
+39 If your server needs user input (like API keys or allowed directories), declare it in the manifest:
+40 Claude Desktop will:
+41 Display a user-friendly configuration UI
+42 Validate inputs before enabling the extension
+43 Securely store sensitive values
+44 Pass configuration to your server either as arguments or environment variables, depending on developer configuration
+45 In the example below, we’re passing the user configuration as an environment variable, but it could also be an argument.
+46 Step 3: Package the extension
+47 Bundle everything into a [1].mcpb[/1] file:
+48 This command:
+49 Validates your manifest
+50 Generates the [1].mcpb[/1] archive
+51 Step 4: Test locally
+52 Drag your [1].mcpb[/1] file into Claude Desktop's Settings window. You'll see:
+53 Human-readable information about your extension
+54 Required permissions and configuration
+55 A simple "Install" button
+56 Advanced features
+57 Cross-platform support
+58 Extensions can adapt to different operating systems:
+59 Dynamic configuration
+60 Use template literals for runtime values:
+61 [1]${__dirname}[/1]: Extension's installation directory
+62 [1]${user_config.key}[/1]: User-provided configuration
+63 [1]${HOME}, ${TEMP}[/1]: System environment variables
+64 Feature declaration
+65 Help users understand capabilities upfront:
+66 The extension directory
+67 We're launching with a curated directory of extensions built into Claude Desktop. Users can browse, search, and install with one click—no searching GitHub or vetting code.
+68 While we expect both the Desktop Extension specification and the implementation in Claude for macOS and Windows to evolve over time, we look forward to seeing the many ways in which extensions can be used to expand the capabilities of Claude in creative ways.
+69 To submit your extension:
+70 Ensure it follows the guidelines found in the submission form
+71 Test across Windows and macOS
+72 [1]Submit your extension[/1]
+73 Our team reviews for quality and security
+74 Building an open ecosystem
+75 We are committed to the open ecosystem around MCP servers and believe that its ability to be universally adopted by multiple applications and services has benefitted the community. In line with this commitment, we’re open-sourcing the Desktop Extension specification, toolchain, and the schemas and key functions used by Claude for macOS and Windows to implement its own support of Desktop Extensions. It is our hope that the MCPB format doesn’t just make local MCP servers more portable for Claude, but other AI desktop applications, too.
+76 We're open-sourcing:
+77 The complete MCPB specification
+78 Packaging and validation tools
+79 Reference implementation code
+80 TypeScript types and schemas
+81 This means:
+82 [1]For MCP server developers[/1]: Package once, run anywhere that supports MCPB
+83 [1]For app developers[/1]: Add extension support without building from scratch
+84 [1]For users[/1]: Consistent experience across all MCP-enabled applications
+85 The specification and toolchain is on purpose versioned as 0.1, as we are looking forward to working with the greater community on evolving and changing the format. We look forward to hearing from you.
+86 Security and enterprise considerations
+87 We understand that extensions introduce new security considerations, particularly for enterprises. We've built in several safeguards with the preview release of Desktop Extensions:
+88 For users
+89 Sensitive data stays in the OS keychain
+90 Automatic updates
+91 Ability to audit what extensions are installed
+92 For enterprises
+93 Group Policy (Windows) and MDM (macOS) support
+94 Ability to pre-install approved extensions
+95 Blocklist specific extensions or publishers
+96 Disable the extension directory entirely
+97 Deploy private extension directories
+98 For more information about how to manage extensions within your organization, see our [1]documentation[/1].
+99 Getting started
+100 Ready to build your own extension? Here's how to start:
+101 [1]For MCP server developers[/1]: Review our [2]developer documentation[/2] – or dive right in by running the following commands in your local MCP servers’ directory:
+102 [1]For Claude Desktop users[/1]: Update to the latest version and look for the Extensions section in Settings
+103 [1]For enterprises[/1]: Review our enterprise documentation for deployment options
+104 Building with Claude Code
+105 Internally at Anthropic, we have found that Claude is great at building extensions with minimal intervention. If you too want to use Claude Code, we recommend that you briefly explain what you want your extension to do and then add the following context to the prompt:
+106 Conclusion
+107 Desktop Extensions represent a fundamental shift in how users interact with local AI tools. By removing installation friction, we're making powerful MCP servers accessible to everyone—not just developers.
+108 Internally, we’re using desktop extensions to share highly experimental MCP servers - some fun, some useful.. One team experimented to see how far our models could make it when directly connected to a GameBoy, similar to our [1]“Claude plays Pokémon” research[/1]. We used Desktop Extensions to package a single extension that opens up the popular [2]PyBoy[/2] GameBoy emulator and lets Claude take control. We believe that countless opportunities exist to connect the model’s capabilities to the tools, data, and applications users already have on their local machines.
+109 We can't wait to see what you build. The same creativity that brought us thousands of MCP servers can now reach millions of users with just one click. Ready to share your MCP server? [1]Submit your extension for review[/1].
+110 Looking to learn more?

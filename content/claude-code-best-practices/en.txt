@@ -1,0 +1,206 @@
+0 [1]Claude Code: [/1][2]Best practices for agentic coding[/2]
+1 Claude Code best practices has moved to docs
+2 This blog post is no longer maintained. For the most current Claude Code best practices, please refer to the official documentation ([1]https://code.claude.com/docs/en/best-practices[/1]), which is kept up to date as Claude Code evolves.
+3 We recently [1]released Claude Code[/1], a command line tool for agentic coding. Developed as a research project, Claude Code gives Anthropic engineers and researchers a more native way to integrate Claude into their coding workflows.
+4 Claude Code is intentionally low-level and unopinionated, providing close to raw model access without forcing specific workflows. This design philosophy creates a flexible, customizable, scriptable, and safe power tool. While powerful, this flexibility presents a learning curve for engineers new to agentic coding tools—at least until they develop their own best practices.
+5 This post outlines general patterns that have proven effective, both for Anthropic's internal teams and for external engineers using Claude Code across various codebases, languages, and environments. Nothing in this list is set in stone nor universally applicable; consider these suggestions as starting points. We encourage you to experiment and find what works best for you!
+6 [1]Looking for more detailed information? Our comprehensive documentation at [2]claude.ai/code[/2][/1] [3]covers all the features mentioned in this post and provides additional examples, implementation details, and advanced techniques.[/3]
+7 1. Customize your setup
+8 Claude Code is an agentic coding assistant that automatically pulls context into prompts. This context gathering consumes time and tokens, but you can optimize it through environment tuning.
+9 a. Create [1]CLAUDE.md[/1] files
+10 [1]CLAUDE.md[/1] is a special file that Claude automatically pulls into context when starting a conversation. This makes it an ideal place for documenting:
+11 Common bash commands
+12 Core files and utility functions
+13 Code style guidelines
+14 Testing instructions
+15 Repository etiquette (e.g., branch naming, merge vs. rebase, etc.)
+16 Developer environment setup (e.g., pyenv use, which compilers work)
+17 Any unexpected behaviors or warnings particular to the project
+18 Other information you want Claude to remember
+19 There’s no required format for [1]CLAUDE.md[/1] files. We recommend keeping them concise and human-readable. For example:
+20 You can place [1]CLAUDE.md[/1] files in several locations:
+21 [1]The root of your repo[/1], or wherever you run [2]claude[/2] from (the most common usage). Name it [3]CLAUDE.md[/3] and check it into git so that you can share it across sessions and with your team (recommended), or name it [4]CLAUDE.local.md[/4] and [5].gitignore[/5] it
+22 [1]Any parent of the directory[/1] where you run [2]claude[/2]. This is most useful for monorepos, where you might run [3]claude[/3] from [4]root/foo[/4], and have [5]CLAUDE.md[/5] files in both [6]root/CLAUDE.md[/6] and [7]root/foo/CLAUDE.md[/7]. Both of these will be pulled into context automatically
+23 [1]Any child of the directory[/1] where you run [2]claude[/2]. This is the inverse of the above, and in this case, Claude will pull in [3]CLAUDE.md[/3] files on demand when you work with files in child directories
+24 [1]Your home folder[/1] ([2]~/.claude/CLAUDE.md[/2]), which applies it to all your [3]claude[/3] sessions
+25 When you run the [1]/init[/1] command, Claude will automatically generate a [2]CLAUDE.md[/2] for you.
+26 b. Tune your [1]CLAUDE.md[/1] files
+27 Your [1]CLAUDE.md[/1] files become part of Claude’s prompts, so they should be refined like any frequently used prompt. A common mistake is adding extensive content without iterating on its effectiveness. Take time to experiment and determine what produces the best instruction following from the model.
+28 You can add content to your [1]CLAUDE.md[/1] manually or press the [2]#[/2] key to give Claude an instruction that it will automatically incorporate into the relevant [3]CLAUDE.md[/3]. Many engineers use [4]#[/4] frequently to document commands, files, and style guidelines while coding, then include [5]CLAUDE.md[/5] changes in commits so team members benefit as well.
+29 At Anthropic, we occasionally run [1]CLAUDE.md[/1] files through the [2]prompt improver[/2] and often tune instructions (e.g. adding emphasis with "IMPORTANT" or "YOU MUST") to improve adherence.
+30 c. Curate Claude's list of allowed tools
+31 By default, Claude Code requests permission for any action that might modify your system: file writes, many bash commands, MCP tools, etc. We designed Claude Code with this deliberately conservative approach to prioritize safety. You can customize the allowlist to permit additional tools that you know are safe, or to allow potentially unsafe tools that are easy to undo (e.g., file editing, [1]git commit[/1]).
+32 There are four ways to manage allowed tools:
+33 [1]Select "Always allow"[/1] when prompted during a session.
+34 [1]Use the[2] [/2][3]/permissions[/3][4] [/4]command[/1] after starting Claude Code to add or remove tools from the allowlist. For example, you can add [5]Edit[/5] to always allow file edits, [6]Bash(git commit:*)[/6] to allow git commits, or [7]mcp__puppeteer__puppeteer_navigate[/7] to allow navigating with the Puppeteer MCP server.
+35 [1]Manually edit[/1] your [2].claude/settings.json[/2] or [3]~/.claude.json[/3] (we recommend checking the former into source control to share with your team)[4].[/4]
+36 [1]Use the[2] --allowedTools[/2] CLI flag[/1] for session-specific permissions.
+37 d. If using GitHub, install the gh CLI
+38 Claude knows how to use the [1]gh[/1] CLI to interact with GitHub for creating issues, opening pull requests, reading comments, and more. Without [2]gh[/2] installed, Claude can still use the GitHub API or MCP server (if you have it installed).
+39 2. Give Claude more tools
+40 Claude has access to your shell environment, where you can build up sets of convenience scripts and functions for it just like you would for yourself. It can also leverage more complex tools through MCP and REST APIs.
+41 a. Use Claude with bash tools
+42 Claude Code inherits your bash environment, giving it access to all your tools. While Claude knows common utilities like unix tools and [1]gh[/1], it won't know about your custom bash tools without instructions:
+43 Tell Claude the tool name with usage examples
+44 Tell Claude to run[1] [/1][2]--help[/2][3] [/3]to see tool documentation
+45 Document frequently used tools in [1]CLAUDE.md[/1]
+46 b. Use Claude with MCP
+47 Claude Code functions as both an MCP server and client. As a client, it can connect to any number of MCP servers to access their tools in three ways:
+48 [1]In project config[/1] (available when running Claude Code in that directory)
+49 [1]In global config [/1](available in all projects)
+50 [1]In a checked-in [2].mcp.json[/2] file[/1] (available to anyone working in your codebase). For example, you can add Puppeteer and Sentry servers to your [3].mcp.json[/3], so that every engineer working on your repo can use these out of the box.
+51 When working with MCP, it can also be helpful to launch Claude with the [1]--mcp-debug[/1] flag to help identify configuration issues.
+52 c. Use custom slash commands
+53 For repeated workflows—debugging loops, log analysis, etc.—store prompt templates in Markdown files within the [1].claude/commands[/1] folder. These become available through the slash commands menu when you type [2]/[/2]. You can check these commands into git to make them available for the rest of your team.
+54 Custom slash commands can include the special keyword [1]$ARGUMENTS[/1] to pass parameters from command invocation.
+55 For example, here’s a slash command that you could use to automatically pull and fix a Github issue:
+56 Putting the above content into [1].claude/commands/fix-github-issue.md[/1] makes it available as the [2]/project:fix-github-issue[/2] command in Claude Code. You could then for example use [3]/project:fix-github-issue 1234[/3] to have Claude fix issue #1234. Similarly, you can add your own personal commands to the[4] [/4][5]~/.claude/commands[/5] folder for commands you want available in all of your sessions.
+57 3. Try common workflows
+58 Claude Code doesn’t impose a specific workflow, giving you the flexibility to use it how you want. Within the space this flexibility affords, several successful patterns for effectively using Claude Code have emerged across our community of users:
+59 a. Explore, plan, code, commit
+60 This versatile workflow suits many problems:
+61 [1]Ask Claude to read relevant files, images, or URLs[/1], providing either general pointers ("read the file that handles logging") or specific filenames ("read logging.py"), but explicitly tell it not to write any code just yet.
+62 This is the part of the workflow where you should consider strong use of subagents, especially for complex problems. Telling Claude to use subagents to verify details or investigate particular questions it might have, especially early on in a conversation or task, tends to preserve context availability without much downside in terms of lost efficiency.
+63 [1]Ask Claude to make a plan for how to approach a specific problem[/1]. We recommend using the word "think" to trigger extended thinking mode, which gives Claude additional computation time to evaluate alternatives more thoroughly. These specific phrases are mapped directly to increasing levels of thinking budget in the system: "think" < "think hard" < "think harder" < "ultrathink." Each level allocates progressively more thinking budget for Claude to use.
+64 If the results of this step seem reasonable, you can have Claude create a document or a GitHub issue with its plan so that you can reset to this spot if the implementation (step 3) isn’t what you want.
+65 [1]Ask Claude to implement its solution in code[/1]. This is also a good place to ask it to explicitly verify the reasonableness of its solution as it implements pieces of the solution.
+66 [1]Ask Claude to commit the result and create a pull request[/1]. If relevant, this is also a good time to have Claude update any READMEs or changelogs with an explanation of what it just did.
+67 Steps #1-#2 are crucial—without them, Claude tends to jump straight to coding a solution. While sometimes that's what you want, asking Claude to research and plan first significantly improves performance for problems requiring deeper thinking upfront.
+68 b. Write tests, commit; code, iterate, commit
+69 This is an Anthropic-favorite workflow for changes that are easily verifiable with unit, integration, or end-to-end tests. Test-driven development (TDD) becomes even more powerful with agentic coding:
+70 [1]Ask Claude to write tests based on expected input/output pairs[/1]. Be explicit about the fact that you’re doing test-driven development so that it avoids creating mock implementations, even for functionality that doesn’t exist yet in the codebase.
+71 [1]Tell Claude to run the tests and confirm they fail[/1]. Explicitly telling it not to write any implementation code at this stage is often helpful.
+72 [1]Ask Claude to commit the tests [/1]when you’re satisfied with them.
+73 [1]Ask Claude to write code that passes the tests[/1], instructing it not to modify the tests. Tell Claude to keep going until all tests pass. It will usually take a few iterations for Claude to write code, run the tests, adjust the code, and run the tests again.
+74 At this stage, it can help to ask it to verify with independent subagents that the implementation isn’t overfitting to the tests
+75 [1]Ask Claude to commit the code[/1] once you’re satisfied with the changes.
+76 Claude performs best when it has a clear target to iterate against—a visual mock, a test case, or another kind of output. By providing expected outputs like tests, Claude can make changes, evaluate results, and incrementally improve until it succeeds.
+77 c. Write code, screenshot result, iterate
+78 Similar to the testing workflow, you can provide Claude with visual targets:
+79 [1]Give Claude a way to take browser screenshots[/1] (e.g., with the [2]Puppeteer MCP server[/2], an [3]iOS simulator MCP server[/3], or manually copy / paste screenshots into Claude).
+80 [1]Give Claude a visual mock[/1] by copying / pasting or drag-dropping an image, or giving Claude the image file path.
+81 [1]Ask Claude to implement the design[/1] in code, take screenshots of the result, and iterate until its result matches the mock.
+82 [1]Ask Claude to commit[/1] when you're satisfied.
+83 Like humans, Claude's outputs tend to improve significantly with iteration. While the first version might be good, after 2-3 iterations it will typically look much better. Give Claude the tools to see its outputs for best results.
+84 d. Safe YOLO mode
+85 Instead of supervising Claude, you can use [1]claude --dangerously-skip-permissions[/1] to bypass all permission checks and let Claude work uninterrupted until completion. This works well for workflows like fixing lint errors or generating boilerplate code.
+86 Letting Claude run arbitrary commands is risky and can result in data loss, system corruption, or even data exfiltration (e.g., via prompt injection attacks). To minimize these risks, use [1]--dangerously-skip-permissions[/1] in a container without internet access. You can follow this [2]reference implementation[/2] using Docker Dev Containers.
+87 e. Codebase Q&A
+88 When onboarding to a new codebase, use Claude Code for learning and exploration.  You can ask Claude the same sorts of questions you would ask another engineer on the project when pair programming. Claude can agentically search the codebase to answer general questions like:
+89 How does logging work?
+90 How do I make a new API endpoint?
+91 What does [1]async move { ... }[/1] do on line 134 of [2]foo.rs[/2]?
+92 What edge cases does [1]CustomerOnboardingFlowImpl[/1] handle?
+93 Why are we calling [1]foo()[/1] instead of [2]bar()[/2] on line 333?
+94 What’s the equivalent of line 334 of [1]baz.py[/1] in Java?
+95 At Anthropic, using Claude Code in this way has become our core onboarding workflow, significantly improving ramp-up time and reducing load on other engineers. No special prompting is required! Simply ask questions, and Claude will explore the code to find answers.
+96 f. Use Claude to interact with git
+97 Claude can effectively handle many git operations. Many Anthropic engineers use Claude for 90%+ of our [1]git[/1] interactions:
+98 [1]Searching [2]git[/2] history[/1] to answer questions like "What changes made it into v1.2.3?", "Who owns this particular feature?", or "Why was this API designed this way?" It helps to explicitly prompt Claude to look through git history to answer queries like these.
+99 [1]Writing commit messages[/1].[2] [/2]Claude will look at your changes and recent history automatically to compose a message taking all the relevant context into account
+100 [1]Handling complex git operations[/1] like reverting files, resolving rebase conflicts, and comparing and grafting patches
+101 g. Use Claude to interact with GitHub
+102 Claude Code can manage many GitHub interactions:
+103 [1]Creating pull requests[/1]: Claude understands the shorthand "pr" and will generate appropriate commit messages based on the diff and surrounding context.
+104 [1]Implementing one-shot resolutions[/1] for simple code review comments: just tell it to fix comments on your PR (optionally, give it more specific instructions) and push back to the PR branch when it's done.
+105 [1]Fixing failing builds[/1] or linter warnings
+106 [1]Categorizing and triaging open issues[/1] by asking Claude to loop over open GitHub issues
+107 This eliminates the need to remember [1]gh[/1] command line syntax while automating routine tasks.
+108 h. Use Claude to work with Jupyter notebooks
+109 Researchers and data scientists at Anthropic use Claude Code to read and write Jupyter notebooks. Claude can interpret outputs, including images, providing a fast way to explore and interact with data. There are no required prompts or workflows, but a workflow we recommend is to have Claude Code and a [1].ipynb[/1] file open side-by-side in VS Code.
+110 You can also ask Claude to clean up or make aesthetic improvements to your Jupyter notebook before you show it to colleagues. Specifically telling it to make the notebook or its data visualizations “aesthetically pleasing” tends to help remind it that it’s optimizing for a human viewing experience.
+111 4. Optimize your workflow
+112 The suggestions below apply across all workflows:
+113 a. Be specific in your instructions
+114 Claude Code’s success rate improves significantly with more specific instructions, especially on first attempts. Giving clear directions upfront reduces the need for course corrections later.
+115 For example:
+116 Poor
+117 Good
+118 add tests for foo.py
+119 write a new test case for foo.py, covering the edge case where the user is logged out. avoid mocks
+120 why does ExecutionFactory have such a weird api?
+121 look through ExecutionFactory's git history and summarize how its api came to be
+122 add a calendar widget
+123 look at how existing widgets are implemented on the home page to understand the patterns and specifically how code and interfaces are separated out. HotDogWidget.php is a good example to start with. then, follow the pattern to implement a new calendar widget that lets the user select a month and paginate forwards/backwards to pick a year. Build from scratch without libraries other than the ones already used in the rest of the codebase.
+124 Claude can infer intent, but it can't read minds. Specificity leads to better alignment with expectations.
+125 b. Give Claude images
+126 Claude excels with images and diagrams through several methods:
+127 [1]Paste screenshots [/1](pro tip: hit [2]cmd+ctrl+shift+4[/2] in macOS to screenshot to clipboard and[3] ctrl+v[/3] to paste. Note that this is not cmd+v like you would usually use to paste on mac and does not work remotely.)
+128 [1]Drag and drop[/1] images directly into the prompt input
+129 [1]Provide file paths [/1]for images
+130 This is particularly useful when working with design mocks as reference points for UI development, and visual charts for analysis and debugging. If you are not adding visuals to context, it can still be helpful to be clear with Claude about how important it is for the result to be visually appealing.
+131 c. Mention files you want Claude to look at or work on
+132 Use tab-completion to quickly reference files or folders anywhere in your repository, helping Claude find or update the right resources.
+133 d. Give Claude URLs
+134 Paste specific URLs alongside your prompts for Claude to fetch and read. To avoid permission prompts for the same domains (e.g., docs.foo.com), use[1] [/1][2]/permissions[/2] to add domains to your allowlist.
+135 e. Course correct early and often
+136 While auto-accept mode (shift+tab to toggle) lets Claude work autonomously, you'll typically get better results by being an active collaborator and guiding Claude's approach. You can get the best results by thoroughly explaining the task to Claude at the beginning, but you can also course correct Claude at any time.
+137 These four tools help with course correction:
+138 [1]Ask Claude to make a plan[/1] before coding. Explicitly tell it not to code until you’ve confirmed its plan looks good.
+139 [1]Press Escape to interrupt[/1] Claude during any phase (thinking, tool calls, file edits), preserving context so you can redirect or expand instructions.
+140 [1]Double-tap Escape to jump back in history[/1], edit a previous prompt, and explore a different direction. You can edit the prompt and repeat until you get the result you're looking for.
+141 [1]Ask Claude to undo changes[/1], often in conjunction with option #2 to take a different approach.
+142 Though Claude Code occasionally solves problems perfectly on the first attempt, using these correction tools generally produces better solutions faster.
+143 f. Use [1]/clear[/1] to keep context focused
+144 During long sessions, Claude's context window can fill with irrelevant conversation, file contents, and commands. This can reduce performance and sometimes distract Claude. Use the [1]/clear[/1] command frequently between tasks to reset the context window.
+145 g. Use checklists and scratchpads for complex workflows
+146 For large tasks with multiple steps or requiring exhaustive solutions—like code migrations, fixing numerous lint errors, or running complex build scripts—improve performance by having Claude use a Markdown file (or even a GitHub issue!) as a checklist and working scratchpad:
+147 For example, to fix a large number of lint issues, you can do the following:
+148 [1]Tell Claude to run the lint command[/1] and write all resulting errors (with filenames and line numbers) to a Markdown checklist
+149 [1]Instruct Claude to address each issue one by one[/1], fixing and verifying before checking it off and moving to the next
+150 h. Pass data into Claude
+151 Several methods exist for providing data to Claude:
+152 [1]Copy and paste[/1] directly into your prompt (most common approach)
+153 [1]Pipe into Claude Code[/1] (e.g., [2]cat foo.txt | claude[/2]), particularly useful for logs, CSVs, and large data
+154 [1]Tell Claude to pull data[/1] via bash commands, MCP tools, or custom slash commands
+155 [1]Ask Claude to read files[/1] or fetch URLs (works for images too)
+156 Most sessions involve a combination of these approaches. For example, you can pipe in a log file, then tell Claude to use a tool to pull in additional context to debug the logs.
+157 5. Use headless mode to automate your infra
+158 Claude Code includes [1]headless mode[/1] for non-interactive contexts like CI, pre-commit hooks, build scripts, and automation. Use the [2]-p[/2] flag with a prompt to enable headless mode, and [3]--output-format stream-json[/3] for streaming JSON output.
+159 Note that headless mode does not persist between sessions. You have to trigger it each session.
+160 a. Use Claude for issue triage
+161 Headless mode can power automations triggered by GitHub events, such as when a new issue is created in your repository. For example, the public [1]Claude Code repository[/1] uses Claude to inspect new issues as they come in and assign appropriate labels.
+162 b. Use Claude as a linter
+163 Claude Code can provide [1]subjective code reviews[/1] beyond what traditional linting tools detect, identifying issues like typos, stale comments, misleading function or variable names, and more.
+164 6. Uplevel with multi-Claude workflows
+165 Beyond standalone usage, some of the most powerful applications involve running multiple Claude instances in parallel:
+166 a. Have one Claude write code; use another Claude to verify
+167 A simple but effective approach is to have one Claude write code while another reviews or tests it. Similar to working with multiple engineers, sometimes having separate context is beneficial:
+168 Use Claude to write code
+169 Run [1]/clear[/1] or start a second Claude in another terminal
+170 Have the second Claude review the first Claude's work
+171 Start another Claude (or [1]/clear[/1] again) to read both the code and review feedback
+172 Have this Claude edit the code based on the feedback
+173 You can do something similar with tests: have one Claude write tests, then have another Claude write code to make the tests pass. You can even have your Claude instances communicate with each other by giving them separate working scratchpads and telling them which one to write to and which one to read from.
+174 This separation often yields better results than having a single Claude handle everything.
+175 b. Have multiple checkouts of your repo
+176 Rather than waiting for Claude to complete each step, something many engineers at Anthropic do is:
+177 [1]Create 3-4 git checkouts[/1] in separate folders
+178 [1]Open each folder[/1] in separate terminal tabs
+179 [1]Start Claude in each folder [/1]with different tasks
+180 [1]Cycle through[/1] to check progress and approve/deny permission requests
+181 c. Use git worktrees
+182 This approach shines for multiple independent tasks, offering a lighter-weight alternative to multiple checkouts. Git worktrees allow you to check out multiple branches from the same repository into separate directories. Each worktree has its own working directory with isolated files, while sharing the same Git history and reflog.
+183 Using git worktrees enables you to run multiple Claude sessions simultaneously on different parts of your project, each focused on its own independent task. For instance, you might have one Claude refactoring your authentication system while another builds a completely unrelated data visualization component. Since the tasks don't overlap, each Claude can work at full speed without waiting for the other's changes or dealing with merge conflicts:
+184 [1]Create worktrees[/1]: [2]git worktree add ../project-feature-a feature-a[/2]
+185 [1]Launch Claude in each worktree[/1]: [2]cd ../project-feature-a && claude[/2]
+186 [1]Create additional worktrees[/1] as needed (repeat steps 1-2 in new terminal tabs)
+187 Some tips:
+188 Use consistent naming conventions
+189 Maintain one terminal tab per worktree
+190 If you’re using iTerm2 on Mac, [1]set up notifications[/1] for when Claude needs attention
+191 Use separate IDE windows for different worktrees
+192 Clean up when finished: [1]git worktree remove ../project-feature-a[/1]
+193 d. Use headless mode with a custom harness
+194 [1]claude -p[/1] (headless mode) integrates Claude Code programmatically into larger workflows while leveraging its built-in tools and system prompt. There are two primary patterns for using headless mode:
+195 1. [1]Fanning out[/1] handles large migrations or analyses (e.g., analyzing sentiment in hundreds of logs or analyzing thousands of CSVs):
+196 Have Claude write a script to generate a task list. For example, generate a list of 2k files that need to be migrated from framework A to framework B.
+197 Loop through tasks, calling Claude programmatically for each and giving it a task and a set of tools it can use. For example: [1]claude -p “migrate foo.py from React to Vue. When you are done, you MUST return the string OK if you succeeded, or FAIL if the task failed.” --allowedTools Edit Bash(git commit:*)[/1]
+198 Run the script several times and refine your prompt to get the desired outcome.
+199 2. [1]Pipelining[/1] integrates Claude into existing data/processing pipelines:
+200 Call [1]claude -p “<your prompt>” --json | your_command[/1], where [2]your_command[/2] is the next step of your processing pipeline
+201 That’s it! JSON output (optional) can help provide structure for easier automated processing.
+202 For both of these use cases, it can be helpful to use the [1]--verbose[/1] flag for debugging the Claude invocation. We generally recommend turning verbose mode off in production for cleaner output.
+203 What are your tips and best practices for working with Claude Code? Tag @AnthropicAI so we can see what you're building!
+204 [1]Acknowledgments[/1]
+205 Written by Boris Cherny. This work draws upon best practices from across the broader Claude Code user community, whose creative approaches and workflows continue to inspire us. Special thanks also to Daisy Hollman, Ashwin Bhat, Cat Wu, Sid Bidasaria, Cal Rueb, N.T.A., Barry Zhang, Drew Hodun and many other Anthropic engineers whose valuable insights and practical experience with Claude Code helped shape these recommendations.

@@ -148,7 +148,10 @@ def prose_table(zh, en):
             for cell in row.find_all(recursive=False)
         )
 
-    heading = pair(nestedhtml(zh.h2), nestedhtml(en.h2), "table-heading", tag="h3")
+    heading = ""
+    if en.h2:
+        heading = pair(nestedhtml(zh.h2), nestedhtml(en.h2), "table-heading", tag="h3")
+    columns = len(en.select("[role=columnheader]"))
     rows = []
     for j, (a, b) in enumerate(
         zip(zh.select("[role=row]"), en.select("[role=row]"), strict=True)
@@ -159,27 +162,42 @@ def prose_table(zh, en):
             f'<div class="zh" lang="zh-CN" role="presentation">{cells(a)}</div>'
             f'<div class="en" lang="en" role="presentation">{cells(b)}</div></div>'
         )
-    label = escape(zh.h2.text + " / " + en.h2.text, quote=True)
+
+    def label_text(block):
+        if block.h2:
+            return block.h2.text
+        return " / ".join(
+            cell.text.strip() for cell in block.select("[role=columnheader]")
+        )
+
+    label = escape(label_text(zh) + " / " + label_text(en), quote=True)
     grid = f'<div role="table" aria-label="{label}">{"".join(rows)}</div>'
     caption = ""
     if zh.figcaption:
         caption = pair(
             nestedhtml(zh.figcaption.p), nestedhtml(en.figcaption.p), "caption"
         )
-    return f'<div class="prose-table">{heading}{grid}{caption}</div>'
+    return f'<div class="prose-table" style="--columns:{columns}">{heading}{grid}{caption}</div>'
 
 
 def table(el):
-    headings = el.select("[role=columnheader]")
-
-    def cells(elems, t):
-        return "".join(f"<{t}>{nestedhtml(x.p)}</{t}>" for x in elems)
-
-    body = "".join(
-        "<tr>" + cells(row.select("[role=cell]"), "td") + "</tr>"
-        for row in el.select("[role=row]")[1:]
+    # Some articles omit the title or caption, use plain cells in the first
+    # row, or include several paragraphs and lists inside a cell.
+    rows = []
+    for row in el.select("[role=row]"):
+        cells = []
+        for cell in row.find_all(recursive=False):
+            tag = "th" if cell.get("role") == "columnheader" else "td"
+            cells.append(f"<{tag}>{nestedhtml(cell.div or cell)}</{tag}>")
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+    title = f"<h3>{nestedhtml(el.h2)}</h3>" if el.h2 else ""
+    caption = nestedhtml(el.figcaption) if el.figcaption else ""
+    layout = (
+        "table-wrap wide-labels"
+        if len(el.select("[role=columnheader]")) == 4
+        else "table-wrap"
     )
-    return f'<h3>{nestedhtml(el.h2)}</h3><div class="table-wrap" tabindex="0"><table><thead><tr>{cells(headings, "th")}</tr></thead><tbody>{body}</tbody></table></div><p>{nestedhtml(el.figcaption.p)}</p>'
+    return f'{title}<div class="{layout}" tabindex="0"><table><tbody>{"".join(rows)}</tbody></table></div>{caption}'
 
 
 def render_unit(a, b):
@@ -194,12 +212,19 @@ def render_unit(a, b):
             ident,
             tag="div" if b.name == "p" else b.name,
         )
+    if b.blockquote:
+        return pair(
+            nestedhtml(a.blockquote),
+            nestedhtml(b.blockquote),
+            "quotation",
+            tag="blockquote",
+        )
     if b.name in ("ul", "ol"):
         return lists(a, b)
     if b.name == "hr":
         return "<hr>"
     if b.select_one(".sg7Vka_update"):
-        more = b.select_one(".sg7Vka_update a")
+        more = b.select_one(".sg7Vka_update .sg7Vka_viewMore")
         extra = (
             f'<a class="extra" href="{more["href"]}">{multilang("查看更多", more.get_text(strip=True))}</a>'
             if more
@@ -225,16 +250,36 @@ def render_unit(a, b):
             + "</aside>"
         )
     if b.select_one("[role=table]"):
-        if len(b.select("[role=columnheader]")) == 3:
+        if len(b.select("[role=columnheader]")) in (2, 3):
             return prose_table(a, b)
         return pair(table(a), table(b), "data-table")
+    if b.select_one("[role=tablist]"):
+        tabs = []
+        panels = []
+        for left, right in zip(
+            a.select("[role=tab]"), b.select("[role=tab]"), strict=True
+        ):
+            labels = multilang(left.text.strip(), right.text.strip())
+            tabs.append(
+                f'<button role="tab" id="{right["id"]}" aria-selected="{right["aria-selected"]}" aria-controls="{right["aria-controls"]}">{labels}</button>'
+            )
+        for left, right in zip(
+            a.select("[role=tabpanel]"), b.select("[role=tabpanel]"), strict=True
+        ):
+            panels.append(
+                f'<div role="tabpanel" id="{right["id"]}" aria-labelledby="{right["aria-labelledby"]}" aria-hidden="{right["aria-hidden"]}">{render_unit(left, right)}</div>'
+            )
+        return f'<div class="gallery"><div role="tablist">{"".join(tabs)}</div>{"".join(panels)}</div>'
+    if b.video:
+        return f'<figure class="clip">{b.video}</figure>'
     if b.pre:
         return str(b.select_one(".PbWBnq_container")).replace("viewbox=", "viewBox=")
-    if b.select_one('button[aria-label="Play video"]'):
+    if play := b.select_one('button[aria-label="Play video"]'):
+        video_id = play.get("data-youtube", "2MJDdzSXL74")
         return (
             '<figure class="video">'
             + img_html(b.img, True)
-            + '<button aria-label="播放视频" title="播放视频"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18l15-9z"/></svg></button></figure>'
+            + f'<button data-youtube="{video_id}" aria-label="播放视频" title="播放视频"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18l15-9z"/></svg></button></figure>'
         )
     if b.img:
         caption = ""
@@ -343,7 +388,7 @@ def render(i, titles, en_titles, output):
         en, zh = both(i)
         headings = [
             (h["id"], zh.find(id=h["id"]).get_text(strip=True), h.get_text().strip())
-            for h in en.select("article h2[id]")
+            for h in (en.select("article h2[id]") or en.select("article h3[id]"))
         ]
     name = titles[i]
     slug = files[i].stem
@@ -433,6 +478,7 @@ def render(i, titles, en_titles, output):
 <link rel="icon" href="assets/{"claude-icon.svg" if sdk or docs else "anthropic-icon.png"}">
 <link rel="stylesheet" href="assets/reader.css">
 <script defer src="assets/reader.js"></script>
+{('<script defer src="assets/gallery.js"></script>' if not docs and en.select_one("[role=tablist]") else "")}
 {('<link rel="stylesheet" href="assets/docs/dual.css"><script defer src="assets/docs/dual.js"></script>' if docs else "")}
 {('<script defer src="assets/code.js"></script>' if not docs and en.pre else "")}
 </head>

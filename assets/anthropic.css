@@ -50,3 +50,5 @@ body:has(.article-search) .vk8Wka_root { flex: 1 }
 .TSxPAa_e-videoEmbed iframe { width: 100%; aspect-ratio: 16/9; border: 0; display: block }
 .dU5k9q_panel .dU5k9q_subsections { pointer-events:none }
 .dU5k9q_panel .dU5k9q_subsections a { display:inline-block; pointer-events:auto }
+.S2ancq_tab-group { flex-wrap:wrap }
+.qJNyFq_post-video-container > video { width:100%; aspect-ratio:16/9; background:#171715 }

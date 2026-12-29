@@ -74,6 +74,10 @@ def check_docs():
         ]
         for f in [files[i], root / render_name(i), files[i].with_suffix(".zh.html")]:
             html = BS(f.read_text(encoding="utf-8"), "lxml")
+            for el in html.select("img[srcset]"):
+                for candidate in el["srcset"].split(","):
+                    src = candidate.strip().split()[0]
+                    assert (root / src).is_file(), (f, src)
             for link in html.select(
                 "a[href], link[href], image[href],script[src],img[src]"
             ):
@@ -206,7 +210,7 @@ def browser():
                 if width > 750:
                     bad = page.evaluate("""[...document.querySelectorAll('.reading .pair')].filter(e=>{
        const a=e.children[0].getBoundingClientRect(),b=e.children[1].getBoundingClientRect();
-       return a.y!==b.y || a.width===0 || a.right>b.left || b.width===0
+       return !e.closest('[role="tabpanel"][hidden]') && (a.y!==b.y || a.width===0 || a.right>b.left || b.width===0)
      }).map(e=>e.className)""")
                     assert not bad, (i, width, bad)
                 if width in (1440, 390):
@@ -218,6 +222,8 @@ def browser():
                     page.locator(".chapters a").nth(1).click()
                     page.wait_for_timeout(80)
                     assert page.url.endswith(target), (page.url, target)
+                    # Section IDs may start with a number, which requires CSS escaping.
+                    target = "#" + page.evaluate("id => CSS.escape(id)", target[1:])
                     top = page.locator(target).bounding_box()["y"]
                     assert 64 <= top < 250, (page.url, top)
                     for mode in ("zh", "en", "both"):
@@ -231,12 +237,23 @@ def browser():
                         assert page.locator(target + " > .en").is_visible() == (
                             mode != "zh"
                         )
+                    for group in page.locator(".gallery [role=tablist]").all():
+                        tabs = group.get_by_role("tab")
+                        for tab in tabs.all():
+                            tab.click()
+                            panel = page.locator(
+                                "#" + tab.get_attribute("aria-controls")
+                            )
+                            assert panel.is_visible()
+                            assert panel.locator("img").count() == 1
+                        tabs.last.press("Home")
+                        assert tabs.first.get_attribute("aria-selected") == "true"
                     if is_docs(i):
                         assert page.locator(".doc-example pre").count() == 15
                         assert page.locator(".doc-table").count() == 3
                         assert page.locator(".doc-callout").count() == 19
-                    else:
-                        page.locator("figure .zoom").first.click()
+                    elif page.locator("article .zoom").count():
+                        page.locator("article .zoom:visible").last.click()
                         zoom = page.locator("dialog[open] img")
                         zoom.wait_for(state="visible")
                         zoom.evaluate("img => img.decode()")
@@ -286,7 +303,7 @@ def browser():
                     ), (article, width)
                     assert (
                         page.evaluate(
-                            "document.querySelectorAll('article h2[id],#content h2[id]').length"
+                            "document.querySelectorAll('article h2[id],article h3[id],#content h2[id]').length"
                         )
                         > 0
                     )
@@ -317,8 +334,19 @@ def browser():
         page.locator("summary").first.click()
         search = page.locator(".library input")
         search.fill("Claude Code 最佳实践")
-        assert page.locator(".library a:visible").count() == 1
+        # The 2025 engineering article and the documentation snapshot are distinct.
+        matches = page.locator(".library a:visible")
+        assert set(
+            matches.evaluate_all("links => links.map(a => a.getAttribute('href'))")
+        ) == {
+            "best-practices.dual.html",
+            "claude-code-best-practices.dual.html",
+        }
+        search.fill("智能体编程最佳实践")
+        assert matches.count() == 1
         search.press("Enter")
+        page.wait_for_url("**/claude-code-best-practices.dual.html")
+        page.locator(".notice .zh a").click()
         page.wait_for_url("**/best-practices.dual.html")
         assert not errors, errors[:8]
         print("No JS errors, failed or remote requests. All tests passed.")

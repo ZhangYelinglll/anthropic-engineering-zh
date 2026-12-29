@@ -70,6 +70,8 @@
     const viewport = area.querySelector('.PbWBnq_Viewport');
     const content = viewport.querySelector('.PbWBnq_Content');
     const copy = block.querySelector('button[aria-label="Copy code"]');
+    // Plain text samples without a toolbar display at their natural height.
+    if (!copy) continue;
     const toggle = copy.cloneNode(false);
     const sync = addScrollThumb(area, viewport);
     let timer;

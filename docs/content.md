@@ -38,10 +38,17 @@ cp content/example-article/en.txt content/example-article/zh.txt
 
 ## 设置首页
 
-- `topics` 至少填一个主题。可选“智能体开发”“上下文工程”“工具与 MCP”“Claude Code”“评估与可靠性”。列表第一个主题显示在卡片上，其他主题也能用于筛选。要增加分类，在 `scripts/home.py` 中调整 `TOPICS`。
+- `topics` 至少填一个主题。可选“智能体开发”“上下文工程”“工具与 MCP”“Claude Code”“评估与可靠性”“基础设施”“安全与隐私”。列表第一个主题显示在卡片上，其他主题也能用于筛选。要增加分类，在 `scripts/home.py` 中调整 `TOPICS`。
 - 每篇在 `images/` 下提供一张方形 `card.webp` 作为列表封面。也可以在目录项中填写 `"thumbnail":"文件名"`，复用该篇已有的图片。
 - 精选文章填写连续的 `featured` 序号（从 1 开始）和简短中文 `summary`。横向封面默认使用 `images/01-1440w.webp`，缺少时使用列表封面。至少保留一篇精选。
 - 首页结构在 `templates/home.html`，样式和交互在 `assets/home.css` 与 `assets/home.js`。构建脚本会从中英文段落和标题生成本地搜索数据，无需手工编辑索引。
+
+## 检查特殊排版
+
+- 标题目录优先使用带锚点的二级标题。全文仅有三级标题时，使用带锚点的三级标题。保留官网原有的大小写和原文地址，站内文件名统一用小写。
+- 引文、图片组的选项和图注需要翻译。为图片组内的每个标签和面板提供全篇唯一的 ID，并配对设置 `aria-controls` 和 `aria-labelledby`。原排版页需引入 `assets/gallery.js`。
+- 带 YouTube 封面图的播放按钮需配置本篇对应的 `data-youtube` 视频 ID。外链视频使用 `preload="none"`，无需联网即可阅读正文。
+- 较早的博客文章和现行文档可以并存。请按原文地址去重，并把停更说明中的新版文档链接指向对应的站内页面。
 
 ## 运行完整检查
 

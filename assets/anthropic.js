@@ -33,33 +33,36 @@
   }
 
   const chapters = $('.otSNYa_Accordion');
-  const trigger = $('.otSNYa_Trigger', chapters);
+  const trigger = chapters && $('.otSNYa_Trigger', chapters);
   const panel = el('div', 'otSNYa_Panel');
   panel.innerHTML = '<div class="otSNYa_PanelScroll"><nav aria-label="Table of contents"></nav></div>';
   panel.id = 'chapter-menu';
-  trigger.setAttribute('aria-controls', panel.id);
-  const list = $('.F4VsqW_List').cloneNode(true);
+  trigger?.setAttribute('aria-controls', panel.id);
+  const list = $('.F4VsqW_List')?.cloneNode(true) || el('ol');
   for (const n of [list, ...all('[class]', list)]) n.className = n.className.replaceAll('F4VsqW_', 'mHAjEq_');
   $('nav', panel).append(list);
-  $('.otSNYa_Item').append(panel);
+  $('.otSNYa_Item')?.append(panel);
   const entries = all('a', list);
   const headings = entries.map(link => document.getElementById(link.hash.slice(1)));
   function toggleContents(open) {
+    if (!trigger) return;
     disclosure(trigger, panel, open);
     if (open) $('.otSNYa_PanelScroll', panel).scrollTop = Math.max(0, entries[current].offsetTop - 48);
   }
+  panel.hidden = true;
   toggleContents(false);
-  trigger.addEventListener('click', () => toggleContents(panel.hidden));
+  trigger?.addEventListener('click', () => toggleContents(panel.hidden));
   document.addEventListener('click', event => {
     if (!panel.hidden && !trigger.contains(event.target)) toggleContents(false);
   });
   let current = -1;
   function followReading() {
+    logo.classList.toggle('is-compact', scrollY > 60);
+    if (!chapters || !entries.length) return;
     const hideBar = matchMedia('(min-width: 1440px)').matches &&
       ($('.F4VsqW_List')?.getBoundingClientRect().bottom ?? 0) > header.offsetHeight;
     chapters.toggleAttribute('data-hidden', hideBar);
     if (hideBar && !panel.hidden) toggleContents(false);
-    logo.classList.toggle('is-compact', scrollY > 60);
     const top = header.offsetHeight + chapters.offsetHeight + 28;
     const i = Math.max(0, headings.findLastIndex(h => h && h.getBoundingClientRect().top <= top));
     if (i === current) return;
@@ -75,7 +78,7 @@
   function resize() {
     page.style.setProperty('--site-header-width', header.offsetWidth + 'px');
     page.style.setProperty('--site-header-height', header.offsetHeight + 'px');
-    page.style.setProperty('--toc-bar-height', chapters.offsetHeight + 'px');
+    page.style.setProperty('--toc-bar-height', (chapters?.offsetHeight || 0) + 'px');
     followReading();
   }
   resize();
@@ -92,7 +95,8 @@
     const video = el('iframe');
     video.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     video.title = $('h1').textContent;
-    video.src = 'https://www.youtube-nocookie.com/embed/2MJDdzSXL74?autoplay=1';
+    const videoId = event.currentTarget.dataset.youtube || '2MJDdzSXL74';
+    video.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1';
     event.currentTarget.closest('._BfwWW_cover').replaceWith(video);
   });
 
